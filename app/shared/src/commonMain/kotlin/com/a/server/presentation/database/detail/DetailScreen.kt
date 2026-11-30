@@ -60,7 +60,6 @@ import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.database.detail.component.Cell
-import com.a.server.presentation.model.IconUi
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
 import com.a.server.presentation.ui.DirectionalAnimatedVisibility
 import com.a.server.presentation.ui.GenericStandardDropDownMenu
@@ -68,6 +67,7 @@ import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.UniversalHorizontalScrollStateScrollbar
 import com.a.server.presentation.ui.VisibilityDirection
+import com.a.server.presentation.util.UiIcon
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
@@ -184,15 +184,15 @@ private fun Content(
                             content = { Icon(Icons.Rounded.MoreVert, null) }
                         )
                     },
-                    items = listOf<Triple<IconUi, String, () -> Unit>>(
+                    items = listOf<Triple<UiIcon, String, () -> Unit>>(
                         Triple(
-                            IconUi.Vector(Icons.Rounded.Delete),
+                            UiIcon.Vector(Icons.Rounded.Delete),
                             stringResource(Res.string.delete_table)
                         ) {
                             onAction(DetailAction.DeleteTableDialog)
                         },
                         Triple(
-                            IconUi.Vector(Icons.Rounded.Add),
+                            UiIcon.Vector(Icons.Rounded.Add),
                             stringResource(Res.string.upsert_row)
                         ) {
                             val targetNavigationKey = NavigationKey.DatabaseUpsertRow(

@@ -10,32 +10,32 @@ import aserver.app.shared.generated.resources.database
 import aserver.app.shared.generated.resources.database_24px
 import aserver.app.shared.generated.resources.storage
 import aserver.app.shared.generated.resources.storage_24px
-import com.a.server.presentation.model.IconUi
-import com.a.server.presentation.model.TextUi
+import com.a.server.presentation.util.UiIcon
+import com.a.server.presentation.util.UiText
 
 enum class TopLevelDestinations(
     val key: NavigationKey,
-    val icon: IconUi,
-    val label: TextUi
+    val icon: UiIcon,
+    val label: UiText
 ) {
     DASHBOARD(
         key = NavigationKey.DashboardMain,
-        icon = IconUi.Resource(Res.drawable.dashboard_24),
-        label = TextUi.Resource(Res.string.dashboard)
+        icon = UiIcon.Resource(Res.drawable.dashboard_24),
+        label = UiText.Resource(Res.string.dashboard)
     ),
     AUTHENTICATION(
         key = NavigationKey.AuthenticationList,
-        icon = IconUi.Vector(Icons.Rounded.Lock),
-        label = TextUi.Resource(Res.string.authentication)
+        icon = UiIcon.Vector(Icons.Rounded.Lock),
+        label = UiText.Resource(Res.string.authentication)
     ),
     DATABASE(
         key = NavigationKey.DatabaseList,
-        icon = IconUi.Resource(Res.drawable.database_24px),
-        label = TextUi.Resource(Res.string.database)
+        icon = UiIcon.Resource(Res.drawable.database_24px),
+        label = UiText.Resource(Res.string.database)
     ),
     STORAGE(
         key = NavigationKey.FolderListScreen,
-        icon = IconUi.Resource(Res.drawable.storage_24px),
-        label = TextUi.Resource(Res.string.storage)
+        icon = UiIcon.Resource(Res.drawable.storage_24px),
+        label = UiText.Resource(Res.string.storage)
     )
 }

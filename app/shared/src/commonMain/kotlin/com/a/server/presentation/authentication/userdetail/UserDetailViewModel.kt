@@ -1,32 +1,26 @@
-package com.a.server.presentation.authentication.detail
+package com.a.server.presentation.authentication.userdetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.a.server.domain.repository.AuthenticationRepository
 import com.a.server.navigation.NavigationEffect
 import com.a.server.presentation.ScreenEffect
-import com.a.server.presentation.mapper.AuthenticationMapper
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class DetailViewModel(
+class UserDetailViewModel(
     @InjectedParam
     private val authId: String,
     private val authenticationRepository: AuthenticationRepository,
     private val screenEffect: ScreenEffect
 ): ViewModel() {
-    private val _state = MutableStateFlow(DetailState())
+    private val _state = MutableStateFlow(UserDetailState())
     val state = _state.asStateFlow()
-
-    private val _Navigation_effect = Channel<NavigationEffect>()
-    val effect = _Navigation_effect.receiveAsFlow()
 
     init {
         getAuthentication()
@@ -40,15 +34,15 @@ class DetailViewModel(
                 either.onRight { authenticationModel ->
                     _state.update { currentState ->
                         currentState.copy(
-                            isAuthLoading = false,
-                            authentication = AuthenticationMapper.toUi(authenticationModel)
+                            authentication = authenticationModel,
+                            isAuthLoading = false
                         )
                     }
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
-                            isAuthLoading = false,
-                            isAuthError = message
+                            isAuthError = message,
+                            isAuthLoading = false
                         )
                     }
                 }
@@ -56,14 +50,14 @@ class DetailViewModel(
         }
     }
 
-    fun onAction(action: DetailAction) {
+    fun onAction(action: UserDetailAction) {
         when (action) {
-            DetailAction.DialogAlertDeleteAuthentication -> {
+            UserDetailAction.DialogAlertDeleteAuthentication -> {
                 _state.update { currentState ->
                     currentState.copy(isDialogAlertDeleteAuthenticationVisible = !currentState.isDialogAlertDeleteAuthenticationVisible)
                 }
             }
-            DetailAction.DeleteAuthentication -> {
+            UserDetailAction.DeleteAuthentication -> {
                 deleteAuthentication()
             }
         }

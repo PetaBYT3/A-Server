@@ -1,20 +1,20 @@
 package com.a.server.presentation.dashboard.main
 
-import com.a.server.presentation.model.server.ServerUi
-import com.a.server.presentation.model.storage.StorageUi
-import com.a.server.presentation.model.tunnel.TunnelUi
+import com.a.server.domain.model.server.ServerModel
+import com.a.server.domain.model.storage.StorageModel
+import com.a.server.domain.model.tunnel.TunnelModel
 
 data class MainState(
-    val serverState: ServerUi = ServerUi(),
+    val serverState: ServerModel = ServerModel(),
     val serverPort: String = "",
     val serverHost: String = "",
     val isServerLoading: Boolean = false,
 
-    val tunnelState: TunnelUi = TunnelUi(),
+    val tunnelState: TunnelModel = TunnelModel(),
     val isTunnelLoading: Boolean = false,
 
     val authenticationSize: Int = 0,
 
-    val storageState: StorageUi = StorageUi(),
+    val storageState: StorageModel = StorageModel(),
     val storagePath: String = ""
 )

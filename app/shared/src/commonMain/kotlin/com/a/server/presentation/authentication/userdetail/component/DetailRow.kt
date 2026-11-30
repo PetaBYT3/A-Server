@@ -1,4 +1,4 @@
-package com.a.server.presentation.authentication.detail.component
+package com.a.server.presentation.authentication.userdetail.component
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth

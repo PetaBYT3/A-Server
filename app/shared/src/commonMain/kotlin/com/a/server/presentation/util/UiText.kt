@@ -1,12 +1,12 @@
-package com.a.server.presentation.model
+package com.a.server.presentation.util
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-sealed interface TextUi {
-    data class Dynamic(val value: String) : TextUi
-    data class Resource(val resId: StringResource) : TextUi
+sealed interface UiText {
+    data class Dynamic(val value: String) : UiText
+    data class Resource(val resId: StringResource) : UiText
 
     @Composable
     fun asString(): String {

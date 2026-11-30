@@ -1,11 +1,10 @@
-package com.a.server.presentation.authentication.list
+package com.a.server.presentation.authentication.userlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.a.server.domain.repository.AuthenticationRepository
 import com.a.server.navigation.NavigationEffect
 import com.a.server.presentation.ScreenEffect
-import com.a.server.presentation.mapper.AuthenticationMapper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -13,20 +12,24 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class ListViewModel(
+class UserListViewModel(
     private val authenticationRepository: AuthenticationRepository,
     private val screenEffect: ScreenEffect,
 ): ViewModel() {
-    private val _state = MutableStateFlow(ListState())
+    private val _state = MutableStateFlow(UserListState())
     val state = _state.asStateFlow()
 
     init {
+        getAuthenticationList()
+    }
+
+    private fun getAuthenticationList() {
         viewModelScope.launch {
             authenticationRepository.getList().collect { either ->
                 either.onRight { authenticationModels ->
                     _state.update { currentState ->
                         currentState.copy(
-                            authenticationList = authenticationModels.map { AuthenticationMapper.toUi(it) },
+                            authenticationList = authenticationModels,
                             isAuthenticationListLoading = false
                         )
                     }
@@ -43,20 +46,20 @@ class ListViewModel(
         }
     }
 
-    fun onAction(action: ListAction) {
+    fun onAction(action: UserListAction) {
         when (action) {
-            is ListAction.Search -> {
+            is UserListAction.Search -> {
                 search(query = action.newSearch)
             }
-            is ListAction.Select -> {
+            is UserListAction.Select -> {
                 select(id = action.newId)
             }
-            ListAction.DeleteAlertDialog -> {
+            UserListAction.DeleteAlertDialog -> {
                 _state.update { currentState ->
                     currentState.copy(isDeleteDialogVisible = !currentState.isDeleteDialogVisible)
                 }
             }
-            ListAction.Delete -> {
+            UserListAction.Delete -> {
                 delete()
             }
         }

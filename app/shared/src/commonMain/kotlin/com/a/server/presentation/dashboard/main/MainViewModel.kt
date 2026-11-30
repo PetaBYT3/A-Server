@@ -9,8 +9,6 @@ import com.a.server.domain.repository.StorageRepository
 import com.a.server.domain.repository.TunnelRepository
 import com.a.server.navigation.NavigationEffect
 import com.a.server.presentation.ScreenEffect
-import com.a.server.presentation.mapper.ServerMapper
-import com.a.server.presentation.mapper.TunnelMapper
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.absolutePath
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +32,13 @@ class MainViewModel(
     val state = _state.asStateFlow()
 
     init {
+        getServerHost()
+        getServerPort()
+        getServerState()
+        getTunnelState()
+    }
+
+    private fun getServerHost() {
         viewModelScope.launch {
             settingsRepository.serverPort.collect { port ->
                 _state.update { currentState ->
@@ -41,7 +46,9 @@ class MainViewModel(
                 }
             }
         }
+    }
 
+    private fun getServerPort() {
         viewModelScope.launch {
             settingsRepository.serverHost.collect { host ->
                 _state.update { currentState ->
@@ -49,37 +56,23 @@ class MainViewModel(
                 }
             }
         }
+    }
 
+    private fun getServerState() {
         viewModelScope.launch {
             serverRepository.serverState.collect { serverModel ->
                 _state.update { currentState ->
-                    currentState.copy(serverState = ServerMapper.toUi(serverModel))
+                    currentState.copy(serverState = serverModel)
                 }
             }
         }
+    }
 
+    private fun getTunnelState() {
         viewModelScope.launch {
             tunnelRepository.tunnelState.collect { tunnelModel ->
                 _state.update { currentState ->
-                    currentState.copy(tunnelState = TunnelMapper.toUi(tunnelModel))
-                }
-            }
-        }
-
-        viewModelScope.launch {
-            authenticationRepository.getList().collect { either ->
-                either.onRight { authenticationModels ->
-                    _state.update { currentState ->
-                        currentState.copy(authenticationSize = authenticationModels.size)
-                    }
-                }
-            }
-        }
-
-        viewModelScope.launch {
-            settingsRepository.storagePath.collect { path ->
-                _state.update { currentState ->
-                    currentState.copy(storagePath = path)
+                    currentState.copy(tunnelState = tunnelModel)
                 }
             }
         }

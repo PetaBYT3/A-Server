@@ -19,6 +19,7 @@ import aserver.app.shared.generated.resources.database
 import aserver.app.shared.generated.resources.database_24px
 import aserver.app.shared.generated.resources.storage
 import aserver.app.shared.generated.resources.storage_24px
+import com.a.server.core.util.toFormattedDate
 import com.a.server.presentation.dashboard.main.component.MainCard
 import com.a.server.presentation.dashboard.main.component.ServerCard
 import com.a.server.presentation.dashboard.main.component.TunnelCard
@@ -54,7 +55,7 @@ private fun Content(
         item {
             ServerCard(
                 isOnline = state.serverState.isRunning,
-                uptime = state.serverState.uptime,
+                uptime = state.serverState.uptime.toFormattedDate(),
                 host = state.serverHost,
                 onHostChange = { onAction(MainAction.Host(it)) },
                 port = state.serverPort,
@@ -66,7 +67,7 @@ private fun Content(
         item {
             TunnelCard(
                 isOnline = state.tunnelState.isRunning,
-                uptime = state.tunnelState.uptime,
+                uptime = state.tunnelState.uptime.toFormattedDate(),
                 baseUrl = state.tunnelState.publicUrl ?: "",
                 onToggleClick = { onAction(MainAction.ToggleTunnel) },
                 isLoading = state.isTunnelLoading

@@ -1,4 +1,4 @@
-package com.a.server.presentation.authentication.list
+package com.a.server.presentation.authentication.userlist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AuthenticationListScreen(
     navigationState: NavigationState = koinInject(),
-    viewModel: ListViewModel = koinViewModel()
+    viewModel: UserListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -68,18 +68,18 @@ fun AuthenticationListScreen(
         content = { Text(text = stringResource(Res.string.users_delete_confirm)) },
         isCrucialAction = true,
         confirmButton = {
-            viewModel.onAction(ListAction.Delete)
-            viewModel.onAction(ListAction.DeleteAlertDialog)
+            viewModel.onAction(UserListAction.Delete)
+            viewModel.onAction(UserListAction.DeleteAlertDialog)
         },
-        dismissButton = { viewModel.onAction(ListAction.DeleteAlertDialog) }
+        dismissButton = { viewModel.onAction(UserListAction.DeleteAlertDialog) }
     )
 }
 
 @Composable
 private fun Content(
     navigationState: NavigationState,
-    state: ListState,
-    onAction: (ListAction) -> Unit
+    state: UserListState,
+    onAction: (UserListAction) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -98,7 +98,7 @@ private fun Content(
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 placeholder = stringResource(Res.string.search),
                 query = state.searchKey,
-                onQueryChange = { onAction(ListAction.Search(it)) }
+                onQueryChange = { onAction(UserListAction.Search(it)) }
             )
             DirectionalAnimatedVisibility(
                 visible = state.selectedAuthenticationId.isNotEmpty(),
@@ -111,7 +111,7 @@ private fun Content(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    onClick = { onAction(ListAction.DeleteAlertDialog) },
+                    onClick = { onAction(UserListAction.DeleteAlertDialog) },
                     content = { Icon(Icons.Rounded.Delete, null) }
                 )
             }
@@ -176,26 +176,12 @@ private fun Content(
                     leadingContent = {
                         Checkbox(
                             checked = authenticationUi.id in state.selectedAuthenticationId,
-                            onCheckedChange = { onAction(ListAction.Select(authenticationUi.id)) }
-                        )
-                    },
-                    overlineContent = {
-                        Text(
-                            text = authenticationUi.id,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            onCheckedChange = { onAction(UserListAction.Select(authenticationUi.id)) }
                         )
                     },
                     content = {
                         Text(
                             text = authenticationUi.email,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    trailingContent = {
-                        Text(
-                            text = authenticationUi.createdAt,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

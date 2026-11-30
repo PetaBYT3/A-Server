@@ -1,13 +1,13 @@
-package com.a.server.presentation.model
+package com.a.server.presentation.util
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 
-sealed interface IconUi {
-    data class Vector(val imageVector: ImageVector) : IconUi
-    data class Resource(val resId: DrawableResource) : IconUi
+sealed interface UiIcon {
+    data class Vector(val imageVector: ImageVector) : UiIcon
+    data class Resource(val resId: DrawableResource) : UiIcon
 
     @Composable
     fun asIcon(): ImageVector {

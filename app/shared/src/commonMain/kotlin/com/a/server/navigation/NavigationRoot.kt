@@ -37,9 +37,9 @@ import com.a.server.navigation.scene.ListDetailScene
 import com.a.server.navigation.scene.rememberListDetailSceneStrategy
 import com.a.server.presentation.ScreenEffect
 import com.a.server.presentation.authentication.AuthenticationAction
-import com.a.server.presentation.authentication.detail.AuthenticationDetailScreen
 import com.a.server.presentation.authentication.docs.AuthenticationDocsScreen
-import com.a.server.presentation.authentication.list.AuthenticationListScreen
+import com.a.server.presentation.authentication.userdetail.AuthenticationDetailScreen
+import com.a.server.presentation.authentication.userlist.AuthenticationListScreen
 import com.a.server.presentation.dashboard.DashboardAction
 import com.a.server.presentation.dashboard.main.DashboardMainScreen
 import com.a.server.presentation.database.DatabaseAction
