@@ -24,7 +24,7 @@ class NavigationState {
                 updateTopLevel(navigationKey)
             }
             NavigationKey.AuthenticationList,
-            NavigationKey.DatabaseList,
+            NavigationKey.TableListScreen,
             NavigationKey.FolderListScreen -> {
                 backStack.clear()
                 backStack.addAll(listOf(NavigationKey.DashboardMain, navigationKey))
@@ -40,11 +40,9 @@ class NavigationState {
         val detailCategory = listOf(
             NavigationKey.AuthenticationDetail::class,
             NavigationKey.AuthenticationDocs::class,
-            NavigationKey.DatabaseDetail::class,
-            NavigationKey.DatabaseUpsertTable::class,
-            NavigationKey.DatabaseUpsertRow::class,
-            NavigationKey.DatabaseScheme::class,
-            NavigationKey.DatabaseExecuteSql::class,
+            NavigationKey.TableDetailScreen::class,
+            NavigationKey.SchemeScreen::class,
+            NavigationKey.ExecuteSqlScreen::class,
             NavigationKey.FileListScreen::class
         )
 

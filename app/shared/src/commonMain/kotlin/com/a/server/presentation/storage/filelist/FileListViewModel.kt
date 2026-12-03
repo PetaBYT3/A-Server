@@ -26,7 +26,7 @@ class FileListViewModel(
 
     fun getFileList() {
         viewModelScope.launch { 
-            storageRepository.getFileList(
+            storageRepository.getFiles(
                 folderName = folderName
             ).collect { either ->
                 either.onRight { fileModels ->

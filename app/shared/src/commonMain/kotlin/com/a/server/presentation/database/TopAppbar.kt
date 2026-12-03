@@ -16,23 +16,23 @@ fun DatabaseAction(
 ) {
     Row {
         val lastIsDatabaseScheme = navigationState.backStack.last()::class ==
-                NavigationKey.DatabaseScheme::class
+                NavigationKey.SchemeScreen::class
         IconToggleButton(
             checked = lastIsDatabaseScheme,
             onCheckedChange = {
                 if (!lastIsDatabaseScheme) {
-                    navigationState.navigateToDetail(NavigationKey.DatabaseScheme)
+                    navigationState.navigateToDetail(NavigationKey.SchemeScreen)
                 }
             },
             content = { Icon(Icons.Rounded.Schema, null) }
         )
         val lastIsDatabaseExecuteSql = navigationState.backStack.last()::class ==
-                NavigationKey.DatabaseExecuteSql::class
+                NavigationKey.ExecuteSqlScreen::class
         IconToggleButton(
             checked = lastIsDatabaseExecuteSql,
             onCheckedChange = {
                 if (!lastIsDatabaseExecuteSql) {
-                    navigationState.navigateToDetail(NavigationKey.DatabaseExecuteSql)
+                    navigationState.navigateToDetail(NavigationKey.ExecuteSqlScreen)
                 }
             },
             content = { Icon(Icons.Rounded.Terminal, null) }

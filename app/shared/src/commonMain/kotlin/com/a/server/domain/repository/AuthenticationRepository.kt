@@ -9,5 +9,6 @@ interface AuthenticationRepository {
     fun getSingle(authenticationId: String): Flow<Either<String, AuthenticationModel>>
     fun delete(ids: Set<String>): Flow<Either<String, String>>
 
-    fun signIn(email: String, password: String)
+    fun signIn(email: String, password: String): Flow<Either<String, String>>
+    fun signUp(email: String, password: String): Flow<Either<String, String>>
 }

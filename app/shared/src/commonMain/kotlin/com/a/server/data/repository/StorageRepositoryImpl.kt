@@ -11,6 +11,8 @@ import com.a.server.domain.model.storage.FileModel
 import com.a.server.domain.model.storage.FolderModel
 import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.jvm.javaio.copyTo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -38,7 +40,7 @@ class StorageRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun getFolderList(): Flow<Either<String, List<FolderModel>>> {
+    override fun getFolders(): Flow<Either<String, List<FolderModel>>> {
         return flow<Either<String, List<FolderModel>>> {
             applicationDatabase.folderDao.getList().collect { folderEntities ->
                 val folderModels = folderEntities.map { folderEntity ->
@@ -49,7 +51,7 @@ class StorageRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun getFolderSingle(folderName: String): Flow<Either<String, FolderModel>> {
+    override fun getFolder(folderName: String): Flow<Either<String, FolderModel>> {
         return flow {
             applicationDatabase.folderDao.getSingle(
                 name = folderName
@@ -63,7 +65,7 @@ class StorageRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun upsertList(folderModels: List<FolderModel>): Flow<Either<String, String>> {
+    override fun upsertFolders(folderModels: List<FolderModel>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             applicationDatabase.folderDao.upsertList(
                 folders = folderModels.map { folderEntity ->
@@ -82,7 +84,7 @@ class StorageRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun deleteList(folderNames: List<String>): Flow<Either<String, String>> {
+    override fun deleteFolders(folderNames: List<String>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             applicationDatabase.folderDao.deleteList(
                 names = folderNames
@@ -99,7 +101,7 @@ class StorageRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun getFileList(folderName: String): Flow<Either<String, List<FileModel>>> {
+    override fun getFiles(folderName: String): Flow<Either<String, List<FileModel>>> {
         return flow<Either<String, List<FileModel>>> {
             val storagePath = settingsRepository.storagePath.first()
             val serverHost = settingsRepository.serverHost.first()
@@ -116,7 +118,7 @@ class StorageRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun getFileSingle(filePath: String): Flow<Either<String, FileModel>> {
+    override fun getFile(filePath: String): Flow<Either<String, FileModel>> {
         return flow<Either<String, FileModel>> {
             val storagePath = settingsRepository.storagePath.first()
             val serverHost = settingsRepository.serverHost.first()
@@ -130,6 +132,65 @@ class StorageRepositoryImpl(
             )
 
             emit(Either.Right(file))
+        }.catchAndDispatch()
+    }
+
+    override fun deleteFiles(
+        folderName: String,
+        fileNames: List<String>
+    ): Flow<Either<String, String>> {
+        return flow<Either<String, String>> {
+            val targetFolder = File(settingsRepository.storagePath.first(), folderName)
+
+            if (!targetFolder.exists()) {
+                emit(Either.Left("Folder doesn't exist"))
+                return@flow
+            }
+
+            fileNames.forEach { file ->
+                File(targetFolder, file).apply {
+                    if (exists()) delete()
+                }
+            }
+
+            emit(Either.Right("Files deleted"))
+        }.catchAndDispatch()
+    }
+
+    override fun downloadFile(
+        folderName: String,
+        fileName: String
+    ): Flow<Either<String, File>> {
+        return flow<Either<String, File>> {
+            val targetFile = File(
+                settingsRepository.storagePath.first(),
+                folderName + File.separator + fileName
+            )
+
+            if (targetFile.exists() && targetFile.isFile) {
+                emit(Either.Right(targetFile))
+            } else {
+                emit(Either.Left("File doesn't exist"))
+            }
+        }.catchAndDispatch()
+    }
+
+    override fun uploadFile(
+        folderName: String,
+        fileName: String,
+        byteReadChannel: ByteReadChannel
+    ): Flow<Either<String, String>> {
+        return flow<Either<String, String>> {
+            val targetFile = File(
+                settingsRepository.storagePath.first(),
+                folderName + File.separator + fileName
+            )
+
+            targetFile.outputStream().use { outputStream ->
+                byteReadChannel.copyTo(outputStream)
+            }
+
+            emit(Either.Right("File uploaded"))
         }.catchAndDispatch()
     }
 

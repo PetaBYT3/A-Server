@@ -43,12 +43,10 @@ import com.a.server.presentation.authentication.userlist.AuthenticationListScree
 import com.a.server.presentation.dashboard.DashboardAction
 import com.a.server.presentation.dashboard.main.DashboardMainScreen
 import com.a.server.presentation.database.DatabaseAction
-import com.a.server.presentation.database.detail.DatabaseDetailScreen
 import com.a.server.presentation.database.executesql.DatabaseExecuteSqlScreen
-import com.a.server.presentation.database.list.DatabaseListScreen
 import com.a.server.presentation.database.scheme.DatabaseSchemeScreen
-import com.a.server.presentation.database.upsertrow.DatabaseUpsertRowScreen
-import com.a.server.presentation.database.upserttable.DatabaseUpsertTableScreen
+import com.a.server.presentation.database.tabledetail.TableDetailScreen
+import com.a.server.presentation.database.tablelist.TableListScreen
 import com.a.server.presentation.storage.StorageAction
 import com.a.server.presentation.storage.filedetail.FileDetailScreen
 import com.a.server.presentation.storage.filelist.FileListScreen
@@ -186,7 +184,7 @@ fun NavigationRoot(
                             )
 
                             //Database
-                            entry<NavigationKey.DatabaseList>(
+                            entry<NavigationKey.TableListScreen>(
                                 metadata = ListDetailScene.listPane(
                                     placeholder = {
                                         DetailPlaceholder(
@@ -194,25 +192,17 @@ fun NavigationRoot(
                                         )
                                     }
                                 ),
-                                content = { DatabaseListScreen() }
+                                content = { TableListScreen() }
                             )
-                            entry<NavigationKey.DatabaseDetail>(
+                            entry<NavigationKey.TableDetailScreen>(
                                 metadata = ListDetailScene.detailPane(),
-                                content = { DatabaseDetailScreen(it.tableName) }
+                                content = { TableDetailScreen(it.tableName) }
                             )
-                            entry<NavigationKey.DatabaseUpsertTable>(
-                                metadata = ListDetailScene.detailPane(),
-                                content = { DatabaseUpsertTableScreen(it.tableName) }
-                            )
-                            entry<NavigationKey.DatabaseUpsertRow>(
-                                metadata = ListDetailScene.detailPane(),
-                                content = { DatabaseUpsertRowScreen(it.tableName, it.rowId) }
-                            )
-                            entry<NavigationKey.DatabaseScheme>(
+                            entry<NavigationKey.SchemeScreen>(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { DatabaseSchemeScreen() }
                             )
-                            entry<NavigationKey.DatabaseExecuteSql>(
+                            entry<NavigationKey.ExecuteSqlScreen>(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { DatabaseExecuteSqlScreen() }
                             )

@@ -2,6 +2,7 @@ package com.a.server.data.local.sqlite
 
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.execSQL
 import com.a.server.core.type.DataType
 import com.a.server.data.local.platform.DirectoryApi
 import com.a.server.domain.model.sqlite.CellModel
@@ -19,6 +20,7 @@ class ServerDatabaseApiImpl(
     private val directoryApi: DirectoryApi,
     private val sqLiteDriver: SQLiteDriver
 ): ServerDatabaseApi {
+
     override suspend fun executeQuery(query: String) {
         sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
             connection.prepare(query).use { statement ->
@@ -94,7 +96,7 @@ class ServerDatabaseApiImpl(
         tableName: String,
         rowId: String,
         fields: List<FieldModel>
-    ): List<CellModel> {
+    ): RowModel {
         val primaryField = fields.find { it.primary } ?: fields.firstOrNull()
         val primaryColumnName = primaryField?.name ?: "id"
 
@@ -118,7 +120,9 @@ class ServerDatabaseApiImpl(
                 }
             }
         }
-        return cellList
+        return RowModel(
+            cells = cellList
+        )
     }
 
     override suspend fun deleteRow(tableName: String, columnName: String, rowIds: List<String>) {
@@ -139,43 +143,64 @@ class ServerDatabaseApiImpl(
 
     override suspend fun upsertRow(
         tableName: String,
-        cells: List<CellModel>
+        rows: List<RowModel>
     ) {
-        val columns = cells.joinToString(", ") { "`${it.columnName}`" }
-        val placeholders = cells.joinToString(", ") { "?" }
-        val sql = "INSERT OR REPLACE INTO `$tableName` ($columns) VALUES ($placeholders)"
+        if (rows.isEmpty()) return
 
         sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
-            connection.prepare(sql).use { statement ->
-                cells.forEachIndexed { index, cell ->
-                    val bindIndex = index + 1
-                    when (cell.type) {
-                        DataType.INTEGER -> {
-                            val longVal = cell.value?.toLongOrNull()
-                            if (longVal != null) {
-                                statement.bindLong(bindIndex, longVal)
-                            } else {
-                                statement.bindNull(bindIndex)
+            connection.execSQL("BEGIN TRANSACTION")
+            try {
+                val groupedByColumns = rows
+                    .filter { it.cells.isNotEmpty() }
+                    .groupBy { row -> row.cells.map { it.columnName } }
+
+                groupedByColumns.forEach { (columnNames, matchingRows) ->
+                    val columns = columnNames.joinToString(", ") { "`$it`" }
+                    val placeholders = columnNames.joinToString(", ") { "?" }
+                    val sql = "INSERT OR REPLACE INTO `$tableName` ($columns) VALUES ($placeholders)"
+
+                    connection.prepare(sql).use { statement ->
+                        matchingRows.forEach { row ->
+                            row.cells.forEachIndexed { index, cell ->
+                                val bindIndex = index + 1
+                                when (cell.type) {
+                                    DataType.INTEGER -> {
+                                        val longVal = cell.value?.toLongOrNull()
+                                        if (longVal != null) {
+                                            statement.bindLong(bindIndex, longVal)
+                                        } else {
+                                            statement.bindNull(bindIndex)
+                                        }
+                                    }
+                                    DataType.REAL -> {
+                                        val doubleVal = cell.value?.toDoubleOrNull()
+                                        if (doubleVal != null) {
+                                            statement.bindDouble(bindIndex, doubleVal)
+                                        } else {
+                                            statement.bindNull(bindIndex)
+                                        }
+                                    }
+                                    else -> {
+                                        if (cell.value != null) {
+                                            statement.bindText(bindIndex, cell.value)
+                                        } else {
+                                            statement.bindNull(bindIndex)
+                                        }
+                                    }
+                                }
                             }
-                        }
-                        DataType.REAL -> {
-                            val doubleVal = cell.value?.toDoubleOrNull()
-                            if (doubleVal != null) {
-                                statement.bindDouble(bindIndex, doubleVal)
-                            } else {
-                                statement.bindNull(bindIndex)
-                            }
-                        }
-                        else -> {
-                            if (cell.value != null) {
-                                statement.bindText(bindIndex, cell.value)
-                            } else {
-                                statement.bindNull(bindIndex)
-                            }
+
+                            statement.step()
+                            statement.reset()
+                            statement.clearBindings()
                         }
                     }
                 }
-                statement.step()
+
+                connection.execSQL("COMMIT")
+            } catch (e: Exception) {
+                connection.execSQL("ROLLBACK")
+                throw e
             }
         }
     }
@@ -227,6 +252,8 @@ class ServerDatabaseApiImpl(
         index: Int,
         type: DataType
     ): String? {
+        if (statement.isNull(index)) return null
+
         return when (type) {
             DataType.TEXT -> statement.getText(index)
             DataType.INTEGER -> statement.getLong(index).toString()
@@ -234,4 +261,5 @@ class ServerDatabaseApiImpl(
             else -> statement.getText(index)
         }
     }
+
 }

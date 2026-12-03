@@ -29,7 +29,7 @@ enum class TopLevelDestinations(
         label = UiText.Resource(Res.string.authentication)
     ),
     DATABASE(
-        key = NavigationKey.DatabaseList,
+        key = NavigationKey.TableListScreen,
         icon = UiIcon.Resource(Res.drawable.database_24px),
         label = UiText.Resource(Res.string.database)
     ),

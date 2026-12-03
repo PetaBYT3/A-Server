@@ -4,12 +4,10 @@ import arrow.core.Either
 import com.a.server.core.manager.JobManager
 import com.a.server.core.manager.SystemManager
 import com.a.server.data.local.preferences.SettingsApi
-import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.server.ServerEngineApi
-import com.a.server.data.local.server.authentication.authenticationController
-import com.a.server.data.local.server.database.databaseController
-import com.a.server.data.local.server.storage.storageController
-import com.a.server.data.local.sqlite.ServerDatabaseApi
+import com.a.server.data.local.server.controller.AuthenticationController
+import com.a.server.data.local.server.controller.DatabaseController
+import com.a.server.data.local.server.controller.StorageController
 import com.a.server.domain.model.server.ServerModel
 import com.a.server.domain.repository.ServerRepository
 import io.ktor.server.engine.EmbeddedServer
@@ -37,10 +35,12 @@ import kotlin.time.Duration.Companion.seconds
 @Single
 class ServerRepositoryImpl(
     private val settingsApi: SettingsApi,
-    private val applicationDatabase: ApplicationDatabase,
     private val serverEngineApi: ServerEngineApi,
-    private val serverDatabaseApi: ServerDatabaseApi,
+    private val authenticationController: AuthenticationController,
+    private val databaseController: DatabaseController,
+    private val storageController: StorageController
 ): ServerRepository {
+
     private companion object {
         const val SERVER_JOB = "serverJob"
         const val COUNT_JOB = "countJob"
@@ -72,9 +72,10 @@ class ServerRepositoryImpl(
                         }
                     }
 
-                    authenticationController(applicationDatabase)
-                    databaseController(serverDatabaseApi)
-                    storageController(settingsApi)
+                    authenticationController.registerRoutes(this)
+                    databaseController.registerRoutes(this)
+                    storageController.registerRoutes(this)
+
                 }
 
                 jobs.launchJob(SERVER_JOB) {
@@ -120,4 +121,5 @@ class ServerRepositoryImpl(
             currentState.copy(isRunning = false)
         }
     }
+
 }

@@ -26,7 +26,7 @@ class FileDetailViewModel(
 
     private fun getFileSingle() {
         viewModelScope.launch {
-            storageRepository.getFileSingle(
+            storageRepository.getFile(
                 filePath = filePath
             ).collect { either ->
                 either.onRight { fileModel ->

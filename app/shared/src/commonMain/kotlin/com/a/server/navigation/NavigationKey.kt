@@ -23,22 +23,16 @@ sealed interface NavigationKey: NavKey {
 
     //Database
     @Serializable
-    data object DatabaseList: NavigationKey
+    data object TableListScreen: NavigationKey
 
     @Serializable
-    data class DatabaseDetail(val tableName: String): NavigationKey
+    data class TableDetailScreen(val tableName: String): NavigationKey
 
     @Serializable
-    data class DatabaseUpsertTable(val tableName: String): NavigationKey
+    data object SchemeScreen: NavigationKey
 
     @Serializable
-    data class DatabaseUpsertRow(val tableName: String, val rowId: String): NavigationKey
-
-    @Serializable
-    data object DatabaseScheme: NavigationKey
-
-    @Serializable
-    data object DatabaseExecuteSql: NavigationKey
+    data object ExecuteSqlScreen: NavigationKey
 
 
     //Storage

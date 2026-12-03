@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import org.koin.core.annotation.Single
+import ulid.ULID
 
 @Single
 class DatabaseRepositoryImpl(
@@ -75,6 +76,15 @@ class DatabaseRepositoryImpl(
 
     override fun upsertTable(tableWithFieldsModel: TableWithFieldsModel): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
+            val hasPrimaryKey = tableWithFieldsModel.fields.any { fieldModel ->
+                fieldModel.primary
+            }
+
+            if (!hasPrimaryKey) {
+                emit(Either.Left("No primary key field setted"))
+                return@flow
+            }
+
             applicationDatabase.tableDao.upsert(
                 entity = tableWithFieldsModel.table.toEntity()
             )
@@ -105,39 +115,60 @@ class DatabaseRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun getRow(tableName: String, rowId: String): Flow<Either<String, List<CellModel>>> {
-        return flow<Either<String, List<CellModel>>> {
+    override fun getRow(tableName: String, rowId: String): Flow<Either<String, RowModel>> {
+        return flow<Either<String, RowModel>> {
             val tableModel = applicationDatabase.tableDao.getSingle(
                 name = tableName
             ).filterNotNull().first().toModel()
 
             if (rowId.isNotBlank()) {
-                val cells = serverDatabaseApi.getRow(
+                val row = serverDatabaseApi.getRow(
                     tableName = tableName,
                     rowId = rowId,
                     fields = tableModel.fields
                 )
-                emit(Either.Right(cells))
+                emit(Either.Right(row))
             } else {
-                val cells = tableModel.fields.map { fieldModel ->
-                    CellModel(
-                        isPrimary = fieldModel.primary,
-                        columnName = fieldModel.name,
-                        type = fieldModel.type,
-                        value = ""
-                    )
-                }
-                emit(Either.Right(cells))
+                val row = RowModel(
+                    cells = tableModel.fields.map { fieldModel ->
+                        CellModel(
+                            isPrimary = fieldModel.primary,
+                            columnName = fieldModel.name,
+                            type = fieldModel.type,
+                            value = ""
+                        )
+                    }
+                )
+                emit(Either.Right(row))
             }
         }.catchAndDispatch()
     }
 
-    override fun upsertRow(tableName: String, cells: List<CellModel>): Flow<Either<String, String>> {
+    override fun upsertRow(tableName: String, rows: List<RowModel>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             serverDatabaseApi.upsertRow(
                 tableName = tableName,
-                cells = cells
+                rows = rows.map { rowModel ->
+                    val validatedCellKey = rowModel.cells.map { cellModel ->
+                        if (cellModel.isPrimary) {
+                            cellModel.copy(
+                                value = if (cellModel.value.isNullOrBlank()) {
+                                    ULID.randomULID()
+                                } else {
+                                    cellModel.value
+                                }
+                            )
+                        } else {
+                            cellModel
+                        }
+                    }
+
+                    RowModel(
+                        cells = validatedCellKey
+                    )
+                }
             )
+
             triggerQuery()
             emit(Either.Right("Row upserted"))
         }.catchAndDispatch()
@@ -145,21 +176,40 @@ class DatabaseRepositoryImpl(
 
     override fun deleteRow(
         tableName: String,
-        rows: List<RowModel>
+        columnName: String,
+        values: List<Any>
     ): Flow<Either<String, String>> {
         return flow {
-            val primaryField = rows[0].cells.find { it.isPrimary }
-            if (primaryField?.columnName == null) {
-                emit(Either.Left("Primary Field Name Not Found"))
-                return@flow
+            val rowIds = mutableListOf<String>()
+
+            values.forEach { value ->
+                when (value) {
+                    is String -> {
+                        if (value.isNotBlank()) {
+                            rowIds.add(value)
+                        }
+                    }
+                    is RowModel -> {
+                        val cellValue = value.cells.firstOrNull { it.columnName == columnName }?.value
+
+                        if (cellValue.isNullOrBlank()) {
+                            emit(Either.Left("Primary key value not found in RowModel"))
+                            return@flow
+                        }
+
+                        rowIds.add(cellValue)
+                    }
+                    else -> {
+                        emit(Either.Left("Mismatch type: ${value::class.simpleName}"))
+                        return@flow
+                    }
+                }
             }
 
             serverDatabaseApi.deleteRow(
                 tableName = tableName,
-                columnName = primaryField.columnName,
-                rowIds = rows.mapNotNull { rowModel ->
-                    rowModel.cells.find { it.columnName == primaryField.columnName }?.value
-                }
+                columnName = columnName,
+                rowIds = rowIds
             )
             triggerQuery()
             emit(Either.Right("Row Deleted"))

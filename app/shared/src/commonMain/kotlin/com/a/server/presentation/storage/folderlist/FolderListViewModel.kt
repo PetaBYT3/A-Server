@@ -27,7 +27,7 @@ class FolderListViewModel(
 
     private fun getFolderList() {
         viewModelScope.launch {
-            storageRepository.getFolderList().collect { either ->
+            storageRepository.getFolders().collect { either ->
                 either.onRight { folderModels ->
                     _state.update { currentState ->
                         currentState.copy(
@@ -94,7 +94,7 @@ class FolderListViewModel(
 
     private fun upsertFolderList() {
         viewModelScope.launch {
-            storageRepository.upsertList(
+            storageRepository.upsertFolders(
                 folderModels = listOf(
                     FolderModel(
                         name = _state.value.newFolderName,
