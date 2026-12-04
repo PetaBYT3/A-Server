@@ -6,7 +6,9 @@ import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.sqlite.ServerDatabaseApi
 import com.a.server.data.mapper.toEntity
 import com.a.server.data.mapper.toModel
-import com.a.server.domain.model.sqlite.CellModel
+import com.a.server.domain.model.sqlite.FieldRole
+import com.a.server.domain.model.sqlite.MixedRowModel
+import com.a.server.domain.model.sqlite.RawCellModel
 import com.a.server.domain.model.sqlite.RowModel
 import com.a.server.domain.model.sqlite.TableCompleteModel
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
@@ -25,6 +27,7 @@ class DatabaseRepositoryImpl(
     private val applicationDatabase: ApplicationDatabase,
     private val serverDatabaseApi: ServerDatabaseApi
 ): DatabaseRepository {
+
     private val _triggerQuery = MutableSharedFlow<Unit>(
         replay = 1,
         extraBufferCapacity = 1,
@@ -77,7 +80,7 @@ class DatabaseRepositoryImpl(
     override fun upsertTable(tableWithFieldsModel: TableWithFieldsModel): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             val hasPrimaryKey = tableWithFieldsModel.fields.any { fieldModel ->
-                fieldModel.primary
+                fieldModel.role == FieldRole.PRIMARY
             }
 
             if (!hasPrimaryKey) {
@@ -131,9 +134,9 @@ class DatabaseRepositoryImpl(
             } else {
                 val row = RowModel(
                     cells = tableModel.fields.map { fieldModel ->
-                        CellModel(
-                            isPrimary = fieldModel.primary,
+                        RawCellModel(
                             columnName = fieldModel.name,
+                            role = fieldModel.role,
                             type = fieldModel.type,
                             value = ""
                         )
@@ -144,13 +147,45 @@ class DatabaseRepositoryImpl(
         }.catchAndDispatch()
     }
 
+    override fun getRowsWithRelation(
+        tableName: String
+    ): Flow<Either<String, List<MixedRowModel>>> {
+        return flow {
+            val mainTable = applicationDatabase.tableDao.getSingle(
+                name = tableName
+            ).first()?.toModel()
+
+            if (mainTable == null) {
+                emit(Either.Left("Table not found"))
+                return@flow
+            }
+
+            val referencedTableNames = mainTable.fields
+                .asSequence()
+                .filter { it.role == FieldRole.FOREIGN }
+                .mapNotNull { it.tableReference?.takeIf { ref -> ref.isNotBlank() } }
+                .distinct()
+                .toList()
+
+            val relationTable = referencedTableNames.mapNotNull { refName ->
+                applicationDatabase.tableDao.getSingle(name = refName).first()?.toModel()
+            }
+
+            val mixedRowModel = serverDatabaseApi.getRowsWithRelation(
+                mainTable = mainTable,
+                relationTable = relationTable
+            )
+            emit(Either.Right(mixedRowModel))
+        }.catchAndDispatch()
+    }
+
     override fun upsertRow(tableName: String, rows: List<RowModel>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             serverDatabaseApi.upsertRow(
                 tableName = tableName,
                 rows = rows.map { rowModel ->
                     val validatedCellKey = rowModel.cells.map { cellModel ->
-                        if (cellModel.isPrimary) {
+                        if (cellModel.role == FieldRole.PRIMARY) {
                             cellModel.copy(
                                 value = if (cellModel.value.isNullOrBlank()) {
                                     ULID.randomULID()

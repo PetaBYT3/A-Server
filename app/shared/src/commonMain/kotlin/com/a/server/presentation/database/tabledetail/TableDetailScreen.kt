@@ -20,44 +20,32 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
-import aserver.app.shared.generated.resources.add_row
-import aserver.app.shared.generated.resources.delete_row
-import aserver.app.shared.generated.resources.delete_table
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
-import aserver.app.shared.generated.resources.row
-import aserver.app.shared.generated.resources.row_delete_confirm
 import aserver.app.shared.generated.resources.table_24
-import aserver.app.shared.generated.resources.table_delete_confirm
-import aserver.app.shared.generated.resources.type
 import com.a.server.domain.model.sqlite.DataType
-import com.a.server.domain.model.sqlite.CellModel
 import com.a.server.domain.model.sqlite.FieldModel
+import com.a.server.domain.model.sqlite.FieldRole
+import com.a.server.domain.model.sqlite.RawCellModel
 import com.a.server.domain.model.sqlite.RowModel
 import com.a.server.domain.model.sqlite.TableCompleteModel
 import com.a.server.domain.model.sqlite.TableModel
@@ -65,8 +53,9 @@ import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.database.tabledetail.component.Cell
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
+import com.a.server.presentation.ui.IconButtonGroupSplit
+import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
 import com.a.server.presentation.ui.MessageCard
-import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.UniversalHorizontalScrollStateScrollbar
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -94,134 +83,9 @@ fun TableDetailScreen(
         onAction = onAction
     )
 
-    SimpleAlertDialog(
-        visible = state.isUpsertRowDialogVisible,
-        icon = Icons.Rounded.Add,
-        title = stringResource(Res.string.add_row),
-        content = {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-            ) {
-                if (state.rowToUpsert == null) {
-                    return@LazyColumn
-                }
-                itemsIndexed(
-                    items = state.rowToUpsert!!.cells
-                ) { index, cellModel ->
-                    SegmentedListItem(
-                        modifier = Modifier
-                            .animateItem(),
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        ),
-                        shapes = ListItemDefaults.segmentedShapes(index, state.rowToUpsert!!.cells.size),
-                        leadingContent = {
-                            Icon(
-                                modifier = Modifier
-                                    .graphicsLayer(
-                                        alpha = if (cellModel.isPrimary) 1f else 0f
-                                    ),
-                                imageVector = Icons.Rounded.Key,
-                                contentDescription = null
-                            )
-                        },
-                        content = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OutlinedTextField(
-                                    modifier = Modifier
-                                        .width(125.dp),
-                                    value = cellModel.type.name,
-                                    onValueChange = {},
-                                    label = { Text(text = stringResource(Res.string.type)) },
-                                    readOnly = true
-                                )
-                                OutlinedTextField(
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
-                                    value = cellModel.value ?: "",
-                                    onValueChange = {
-                                        val action = TableDetailAction.CellValueTextField(
-                                            cellName = cellModel.columnName,
-                                            cellValue = it
-                                        )
-                                        onAction(action)
-                                    },
-                                    label = {
-                                        Text(
-                                            text = cellModel.columnName
-                                        )
-                                    },
-                                    readOnly = cellModel.isPrimary
-                                )
-                            }
-                        }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            onAction(TableDetailAction.UpsertRow)
-            onAction(TableDetailAction.DismissUpsertRowDialog)
-        },
-        dismissButton = {
-            onAction(TableDetailAction.DismissUpsertRowDialog)
-        }
-    )
-
-    SimpleAlertDialog(
-        visible = state.isDeleteTableDialogVisible,
-        icon = Icons.Rounded.Delete,
-        title = stringResource(Res.string.delete_table),
-        content = { Text(text = stringResource(Res.string.table_delete_confirm)) },
-        isCrucialAction = true,
-        confirmButton = {
-            onAction(TableDetailAction.DeleteTable)
-            onAction(TableDetailAction.DeleteTableDialog)
-        },
-        dismissButton = {
-            onAction(TableDetailAction.DeleteTableDialog)
-        }
-    )
-
-    SimpleAlertDialog(
-        visible = state.isDeleteRowsDialogVisible,
-        icon = Icons.Rounded.Delete,
-        title = stringResource(Res.string.delete_row),
-        content = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(15.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(text = stringResource(Res.string.row_delete_confirm))
-                SegmentedListItem(
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    ),
-                    shapes = ListItemDefaults.segmentedShapes(0, 1),
-                    leadingContent = { Icon(Icons.Rounded.TableRows, null) },
-                    content = {
-                        Text(
-                            text = "${state.selectedRows.size} ${stringResource(Res.string.row)}"
-                        )
-                    }
-                )
-            }
-        },
-        isCrucialAction = true,
-        confirmButton = {
-            onAction(TableDetailAction.DeleteRow)
-            onAction(TableDetailAction.DeleteRowDialog)
-        },
-        dismissButton = {
-            onAction(TableDetailAction.DeleteRowDialog)
-        }
+    TableDetailDialog(
+        state = state,
+        onAction = onAction
     )
 }
 
@@ -246,7 +110,7 @@ private fun Content(
         ) {
             Row(
                 modifier = Modifier
-                    .height(56.dp)
+                    .height(48.5.dp)
                     .padding(start = 15.dp, end = 15.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -263,15 +127,19 @@ private fun Content(
                     modifier = Modifier
                         .weight(1f)
                 )
-                FilledIconButton(
-                    onClick = { onAction(TableDetailAction.ShowUpsertRowDialog("")) },
-                    content = { Icon(Icons.Rounded.Add, null) }
-                )
-                FilledIconButton(
-                    onClick = { onAction(TableDetailAction.DeleteRowDialog) },
-                    content = { Icon(Icons.Rounded.Remove, null) },
-                    enabled = state.selectedRows.isNotEmpty()
-                )
+                IconButtonGroupSplit {
+                    FilledTonalIconButton(
+                        onClick = { onAction(TableDetailAction.ShowUpsertRowDialog("")) },
+                        shape = IconButtonGroupSplitDefaults.LeadingShape,
+                        content = { Icon(Icons.Rounded.Add, null) }
+                    )
+                    FilledTonalIconButton(
+                        onClick = { onAction(TableDetailAction.DeleteRowDialog) },
+                        shape = IconButtonGroupSplitDefaults.TrailingShape,
+                        content = { Icon(Icons.Rounded.Remove, null) },
+                        enabled = state.selectedRows.isNotEmpty()
+                    )
+                }
             }
             LazyColumn(
                 modifier = Modifier
@@ -432,7 +300,7 @@ private fun Preview() {
                         FieldModel(
                             id = "",
                             tableName = "id",
-                            primary = true,
+                            role = FieldRole.PRIMARY,
                             name = "id",
                             type = DataType.TEXT,
                             tableReference = null,
@@ -442,7 +310,7 @@ private fun Preview() {
                         FieldModel(
                             id = "",
                             tableName = "",
-                            primary = false,
+                            role = FieldRole.REGULAR,
                             name = "name",
                             type = DataType.TEXT,
                             tableReference = null,
@@ -454,14 +322,14 @@ private fun Preview() {
                 rows = listOf(
                     RowModel(
                         cells = listOf(
-                            CellModel(
-                                isPrimary = true,
+                            RawCellModel(
+                                role = FieldRole.PRIMARY,
                                 columnName = "",
                                 type = DataType.TEXT,
                                 value = "1231K23M12"
                             ),
-                            CellModel(
-                                isPrimary = false,
+                            RawCellModel(
+                                role = FieldRole.PRIMARY,
                                 columnName = "",
                                 type = DataType.TEXT,
                                 value = "Alucard"

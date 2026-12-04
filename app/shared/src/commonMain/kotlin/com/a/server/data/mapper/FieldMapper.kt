@@ -7,7 +7,7 @@ fun FieldEntity.toModel(): FieldModel {
     return FieldModel(
         id = this.id,
         tableName = this.tableName,
-        primary = this.primary,
+        role = this.role,
         name = this.name,
         type = this.type,
         tableReference = this.tableReference,
@@ -20,7 +20,7 @@ fun FieldModel.toEntity(): FieldEntity {
     return FieldEntity(
         id = this.id,
         tableName = this.tableName,
-        primary = this.primary,
+        role = this.role,
         name = this.name,
         type = this.type,
         tableReference = this.tableReference,

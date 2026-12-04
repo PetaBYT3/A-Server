@@ -28,8 +28,12 @@
     <string name="row_name">Row Name</string>
     <string name="primary">Primary Key</string>
     <string name="foreign">Foreign Key</string>
+    <string name="field_name">Field Name</string>
     <string name="name">Name</string>
     <string name="type">Type</string>
+    <string name="table_ref">Table Ref</string>
+    <string name="column_ref">Column Ref</string>
+    <string name="on_delete">On Delete</string>
     <string name="default_value">Default Value</string>
 
     <string name="file_name">File Name</string>

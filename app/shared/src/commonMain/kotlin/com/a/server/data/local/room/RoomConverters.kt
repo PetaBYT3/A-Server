@@ -5,6 +5,7 @@ import androidx.room3.ColumnTypeConverter
 import androidx.room3.ProvidedColumnTypeConverter
 import com.a.server.domain.model.sqlite.Action
 import com.a.server.domain.model.sqlite.DataType
+import com.a.server.domain.model.sqlite.FieldRole
 
 @ProvidedColumnTypeConverter
 class RoomConverters {
@@ -29,6 +30,16 @@ class RoomConverters {
     @ColumnTypeConverter
     fun toSqlDataType(name: String): DataType {
         return DataType.valueOf(name)
+    }
+
+    @ColumnTypeConverter
+    fun toFieldRole(name: String): FieldRole {
+        return FieldRole.valueOf(name)
+    }
+
+    @ColumnTypeConverter
+    fun fromFieldRole(fieldRole: FieldRole): String {
+        return fieldRole.name
     }
 
     @ColumnTypeConverter

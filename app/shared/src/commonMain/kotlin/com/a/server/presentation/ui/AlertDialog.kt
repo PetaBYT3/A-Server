@@ -3,13 +3,13 @@ package com.a.server.presentation.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,15 +22,16 @@ fun SimpleAlertDialog(
     visible: Boolean,
     icon: ImageVector,
     title: String,
-    content: @Composable () -> Unit,
     isCrucialAction: Boolean = false,
     confirmButton: () -> Unit,
-    dismissButton: () -> Unit
+    dismissButton: () -> Unit,
+    content: @Composable () -> Unit
 ) {
     if (visible) {
         AlertDialog(
             modifier = modifier
-                .animateContentSize(),
+                .animateContentSize()
+                .padding(15.dp),
             onDismissRequest = dismissButton,
             properties = DialogProperties(
                 usePlatformDefaultWidth = false
@@ -45,7 +46,7 @@ fun SimpleAlertDialog(
                 }
             },
             confirmButton = {
-                Button(
+                TextButton(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isCrucialAction) {
                             MaterialTheme.colorScheme.error
@@ -63,7 +64,7 @@ fun SimpleAlertDialog(
                 )
             },
             dismissButton = {
-                FilledTonalButton(
+                TextButton(
                     onClick = dismissButton,
                     content = { Text(text = "Cancel") }
                 )

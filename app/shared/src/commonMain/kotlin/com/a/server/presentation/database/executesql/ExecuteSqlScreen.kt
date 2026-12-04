@@ -6,9 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -55,7 +54,6 @@ private fun Content(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
                 .padding(start = 15.dp, end = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(15.dp)
@@ -64,7 +62,7 @@ private fun Content(
                 modifier = Modifier
                     .weight(1f)
             )
-            Button(
+            FilledTonalButton(
                 onClick = {},
                 content = { Text(text = stringResource(Res.string.execute)) }
             )

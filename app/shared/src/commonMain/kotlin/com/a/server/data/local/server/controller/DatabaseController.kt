@@ -33,26 +33,50 @@ class DatabaseController(
                     val request = call.receive<GetDataRequest>()
                     val tableName = request.tableName
 
-                    databaseRepository.getTable(
-                        name = tableName
-                    ).first().onRight { tableCompleteModel ->
-                        call.respond(
-                            status = HttpStatusCode.OK,
-                            message = DataResponse(
-                                success = true,
-                                message = "Query Success",
-                                data = tableCompleteModel.rows.map { it.toJsonObject() }
+                    if (request.withRelation) {
+                        databaseRepository.getRowsWithRelation(
+                            tableName = tableName
+                        ).first().onRight { mixedRowModels ->
+                            call.respond(
+                                status = HttpStatusCode.OK,
+                                message = DataResponse(
+                                    success = true,
+                                    message = "Query Success",
+                                    data = mixedRowModels.map { it.toJsonObject() }
+                                )
                             )
-                        )
-                    }.onLeft { message ->
-                        call.respond(
-                            status = HttpStatusCode.NotFound,
-                            message = DataResponse(
-                                success = false,
-                                message = message,
-                                data = emptyList()
+                        }.onLeft { message ->
+                            call.respond(
+                                status = HttpStatusCode.NotFound,
+                                message = DataResponse(
+                                    success = false,
+                                    message = message,
+                                    data = emptyList()
+                                )
                             )
-                        )
+                        }
+                    } else {
+                        databaseRepository.getTable(
+                            name = tableName
+                        ).first().onRight { tableCompleteModel ->
+                            call.respond(
+                                status = HttpStatusCode.OK,
+                                message = DataResponse(
+                                    success = true,
+                                    message = "Query Success",
+                                    data = tableCompleteModel.rows.map { it.toJsonObject() }
+                                )
+                            )
+                        }.onLeft { message ->
+                            call.respond(
+                                status = HttpStatusCode.NotFound,
+                                message = DataResponse(
+                                    success = false,
+                                    message = message,
+                                    data = emptyList()
+                                )
+                            )
+                        }
                     }
                 }
 

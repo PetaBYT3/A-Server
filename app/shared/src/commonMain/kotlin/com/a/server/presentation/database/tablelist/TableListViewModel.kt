@@ -2,8 +2,10 @@ package com.a.server.presentation.database.tablelist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.a.server.domain.model.sqlite.Action
 import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.FieldModel
+import com.a.server.domain.model.sqlite.FieldRole
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import com.a.server.domain.repository.DatabaseRepository
 import com.a.server.navigation.NavigationEffect.ShowSnackBar
@@ -13,7 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
-import ulid.ULID
 
 @KoinViewModel
 class TableListViewModel(
@@ -38,7 +39,7 @@ class TableListViewModel(
                             tables = tableModels
                         )
                     }
-                    searchKey(key = "")
+                    searchKey("")
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
@@ -54,12 +55,12 @@ class TableListViewModel(
     fun onAction(action: TableListAction) {
         when (action) {
             is TableListAction.SearchKey -> {
-                searchKey(key = action.newKey)
+                searchKey(action.newKey)
             }
             TableListAction.ShowUpsertTableDialog -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        tableToUpsert = TableWithFieldsModel.EMPTY,
+                        tableToUpsert = TableWithFieldsModel.createPrimaryState(),
                         isUpsertTableDialogVisible = true
                     )
                 }
@@ -72,117 +73,34 @@ class TableListViewModel(
                 }
             }
             is TableListAction.TableNameTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            table = currentState.tableToUpsert.table.copy(
-                                name = action.newName
-                            )
-                        )
-                    )
-                }
+                tableNameTextField(action.newName)
             }
-            is TableListAction.PrimaryKeyToggle -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            fields = currentState.tableToUpsert.fields.map { fieldModel ->
-                                fieldModel.copy(primary = action.id == fieldModel.id)
-                            }
-                        )
-                    )
-                }
-            }
-            is TableListAction.FieldNameTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            fields = currentState.tableToUpsert.fields.map { fieldModel ->
-                                if (fieldModel.id == action.id) {
-                                    fieldModel.copy(
-                                        name = action.newName
-                                    )
-                                } else {
-                                    fieldModel
-                                }
-                            }
-                        )
-                    )
-                }
+            is TableListAction.FieldRoleToggle -> {
+                primaryKeyToggle(action.id)
             }
             is TableListAction.FieldTypeTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            fields = currentState.tableToUpsert.fields.map { fieldModel ->
-                                if (fieldModel.id == action.id) {
-                                    fieldModel.copy(
-                                        type = action.newType
-                                    )
-                                } else {
-                                    fieldModel
-                                }
-                            }
-                        )
-                    )
-                }
+                fieldTypeTextField(action.id, action.newType)
             }
-            is TableListAction.FieldDefaultValueTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            fields = currentState.tableToUpsert.fields.map { fieldModel ->
-                                if (fieldModel.id == action.id) {
-                                    fieldModel.copy(
-                                        defaultValue = action.newDefaultValue
-                                    )
-                                } else {
-                                    fieldModel
-                                }
-                            }
-                        )
-                    )
-                }
+            is TableListAction.FieldNameTextField -> {
+                fieldNameTextField(action.id, action.newName)
+            }
+            is TableListAction.FieldTableReferenceTextField -> {
+                fieldTableReferenceTextField(action.id, action.tableWithFieldsModel, action.newTable)
+            }
+            is TableListAction.FieldColumnReferenceTextField -> {
+                fieldColumnReferenceTextField(action.id, action.newColumn)
+            }
+            is TableListAction.FieldOnDeleteTextField -> {
+                fieldOnDeleteTextField(action.id, action.newAction)
             }
             is TableListAction.RemoveField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            fields = currentState.tableToUpsert.fields.filterNot { fieldModel ->
-                                fieldModel.id == action.id
-                            }
-                        )
-                    )
-                }
+                removeField(action.id)
             }
             TableListAction.AddField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        tableToUpsert = currentState.tableToUpsert.copy(
-                            fields = currentState.tableToUpsert.fields + FieldModel(
-                                id = ULID.randomULID(),
-                                tableName = "",
-                                name = "",
-                                defaultValue = "",
-                                primary = false,
-                                type = DataType.TEXT
-                            )
-                        )
-                    )
-                }
+                addField()
             }
             TableListAction.UpsertTable -> {
-                viewModelScope.launch {
-                    databaseRepository.upsertTable(
-                        tableWithFieldsModel = _state.value.tableToUpsert
-                    ).collect { either ->
-                        either.onRight { message ->
-                            screenEffect.sendEffect(ShowSnackBar((message)))
-                        }.onLeft { message ->
-                            screenEffect.sendEffect(ShowSnackBar(message))
-                        }
-                    }
-                }
+                upsertTable()
             }
             is TableListAction.ShowDeleteTableDialog -> {
                 _state.update { currentState ->
@@ -200,34 +118,202 @@ class TableListViewModel(
                 }
             }
             TableListAction.DeleteTable -> {
-                viewModelScope.launch {
-                    databaseRepository.deleteTable(
-                        tableNames = listOf(_state.value.tableToDelete.table.name)
-                    ).collect { either ->
-                        either.onRight { message ->
-                            screenEffect.sendEffect(ShowSnackBar(message))
-                        }.onLeft { message ->
-                            screenEffect.sendEffect(ShowSnackBar(message))
-                        }
-                    }
-                }
+                deleteTable()
             }
         }
     }
 
     private fun searchKey(key: String) {
-        val filteredTables = if (key.isBlank()) {
-            _state.value.tables
-        } else {
-            _state.value.tables.filter { tableModel ->
-                tableModel.table.name.contains(other = key, ignoreCase = true)
-            }
-        }
         _state.update { currentState ->
             currentState.copy(
                 searchKey = key,
-                filteredTables = filteredTables
+                filteredTables = if (key.isBlank()) {
+                    currentState.tables
+                } else {
+                    currentState.tables.filter { tableWithFieldsModel ->
+                        tableWithFieldsModel.table.name.contains(other = key, ignoreCase = true)
+                    }
+                }
             )
         }
     }
+
+    private fun tableNameTextField(newTable: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    table = currentState.tableToUpsert.table.copy(
+                        name = newTable
+                    )
+                )
+            )
+        }
+    }
+
+    private fun primaryKeyToggle(id: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.map { fieldModel ->
+                        if (fieldModel.id == id) {
+                            val nextIndex = (FieldRole.entries.indexOf(fieldModel.role) + 1) % FieldRole.entries.size
+                            fieldModel.copy(
+                                role = FieldRole.entries[nextIndex]
+                            )
+                        } else {
+                            fieldModel
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    private fun fieldTypeTextField(id: String, newDataType: DataType) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.map { fieldModel ->
+                        if (fieldModel.id == id) {
+                            fieldModel.copy(
+                                type = newDataType
+                            )
+                        } else {
+                            fieldModel
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    private fun fieldNameTextField(id: String, newName: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.map { fieldModel ->
+                        if (fieldModel.id == id) {
+                            fieldModel.copy(
+                                name = newName
+                            )
+                        } else {
+                            fieldModel
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    private fun fieldTableReferenceTextField(
+        id: String,
+        tableWithFields: TableWithFieldsModel,
+        newTable: String
+    ) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.map { fieldModel ->
+                        if (fieldModel.id == id) {
+                            fieldModel.copy(
+                                tableReference = newTable
+                            )
+                        } else {
+                            fieldModel
+                        }
+                    }
+                ),
+                selectedTableFields = tableWithFields.fields.map { fieldModel ->
+                    fieldModel.name
+                }
+            )
+        }
+    }
+
+    private fun fieldColumnReferenceTextField(id: String, newColumn: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.map { fieldModel ->
+                        if (fieldModel.id == id) {
+                            fieldModel.copy(
+                                columnReference = newColumn
+                            )
+                        } else {
+                            fieldModel
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    private fun fieldOnDeleteTextField(id: String, newAction: Action) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.map { fieldModel ->
+                        if (fieldModel.id == id) {
+                            fieldModel.copy(
+                                onDelete = newAction
+                            )
+                        } else {
+                            fieldModel
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    private fun removeField(id: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields.filterNot { fieldModel ->
+                        fieldModel.id == id
+                    }
+                )
+            )
+        }
+    }
+
+    private fun addField() {
+        _state.update { currentState ->
+            currentState.copy(
+                tableToUpsert = currentState.tableToUpsert.copy(
+                    fields = currentState.tableToUpsert.fields + FieldModel.createInitialState()
+                )
+            )
+        }
+    }
+
+    private fun upsertTable() {
+        viewModelScope.launch {
+            databaseRepository.upsertTable(
+                tableWithFieldsModel = _state.value.tableToUpsert
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(ShowSnackBar((message)))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
+    private fun deleteTable() {
+        viewModelScope.launch {
+            databaseRepository.deleteTable(
+                tableNames = listOf(_state.value.tableToDelete.table.name)
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
 }

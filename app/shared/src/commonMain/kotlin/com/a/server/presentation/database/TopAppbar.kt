@@ -16,12 +16,12 @@ fun DatabaseAction(
 ) {
     Row {
         val lastIsDatabaseScheme = navigationState.backStack.last()::class ==
-                NavigationKey.SchemeScreen::class
+                NavigationKey.SchemaScreen::class
         IconToggleButton(
             checked = lastIsDatabaseScheme,
             onCheckedChange = {
                 if (!lastIsDatabaseScheme) {
-                    navigationState.navigateToDetail(NavigationKey.SchemeScreen)
+                    navigationState.navigateToDetail(NavigationKey.SchemaScreen)
                 }
             },
             content = { Icon(Icons.Rounded.Schema, null) }

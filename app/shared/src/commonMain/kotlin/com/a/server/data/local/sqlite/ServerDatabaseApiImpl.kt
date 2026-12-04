@@ -3,10 +3,14 @@ package com.a.server.data.local.sqlite
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.execSQL
-import com.a.server.domain.model.sqlite.DataType
 import com.a.server.data.local.platform.DirectoryApi
-import com.a.server.domain.model.sqlite.CellModel
+import com.a.server.domain.model.sqlite.CellType
+import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.FieldModel
+import com.a.server.domain.model.sqlite.FieldRole
+import com.a.server.domain.model.sqlite.MixedRowModel
+import com.a.server.domain.model.sqlite.ObjectCellModel
+import com.a.server.domain.model.sqlite.RawCellModel
 import com.a.server.domain.model.sqlite.RowModel
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import kotlinx.serialization.json.JsonElement
@@ -35,26 +39,28 @@ class ServerDatabaseApiImpl(
     ) {
         val columnDefinitions = fields.map { field ->
             val baseDef = "`${field.name}` ${field.type.name}"
-            if (field.primary) "$baseDef PRIMARY KEY" else baseDef
+            if (field.role == FieldRole.PRIMARY) "$baseDef PRIMARY KEY" else baseDef
         }
 
-        val foreignKeyDefinitions = fields
-            .filter { !it.tableReference.isNullOrBlank() && !it.columnReference.isNullOrBlank() }
-            .map { field ->
-                val onDeleteClause = field.onDelete
-                    ?.let { " ON DELETE ${it.raw}" }
-                    .orEmpty()
+        val foreignKeyDefinitions = fields.filter { fieldModel ->
+            fieldModel.role == FieldRole.FOREIGN &&
+            !fieldModel.tableReference.isNullOrBlank() &&
+            !fieldModel.columnReference.isNullOrBlank()
+        }.map { fieldModel ->
+            val onDeleteClause = fieldModel.onDelete
+                ?.let { " ON DELETE ${it.raw}" }
+                .orEmpty()
 
-                "FOREIGN KEY (`${field.name}`) REFERENCES `${field.tableReference}`(`${field.columnReference}`)$onDeleteClause"
-            }
+            "FOREIGN KEY (`${fieldModel.name}`) REFERENCES `${fieldModel.tableReference}`(`${fieldModel.columnReference}`)$onDeleteClause"
+        }
 
         val columnsDef = (columnDefinitions + foreignKeyDefinitions)
             .filter { it.isNotEmpty() }
             .joinToString(", ")
 
         val sql = """
-        CREATE TABLE IF NOT EXISTS `$tableName` ($columnsDef)
-    """.trimIndent()
+            CREATE TABLE IF NOT EXISTS `$tableName` ($columnsDef)
+        """.trimIndent()
 
         sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
             connection.execSQL("PRAGMA foreign_keys = ON;")
@@ -75,7 +81,9 @@ class ServerDatabaseApiImpl(
         }
     }
 
-    override suspend fun getRows(tableWithFields: TableWithFieldsModel): List<RowModel> {
+    override suspend fun getRows(
+        tableWithFields: TableWithFieldsModel
+    ): List<RowModel> {
         val columnNames = tableWithFields.fields.joinToString(", ") { "`${it.name}`" }
         val sql = "SELECT $columnNames FROM `${tableWithFields.table.name}`"
         val rowList = mutableListOf<RowModel>()
@@ -83,11 +91,11 @@ class ServerDatabaseApiImpl(
         sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
             connection.prepare(sql).use { statement ->
                 while (statement.step()) {
-                    val cellList = mutableListOf<CellModel>()
+                    val cellList = mutableListOf<RawCellModel>()
 
                     tableWithFields.fields.forEachIndexed { index, field ->
-                        val cell = CellModel(
-                            isPrimary = field.primary,
+                        val cell = RawCellModel(
+                            role = field.role,
                             columnName = field.name,
                             type = field.type,
                             value = getValueAsString(statement, index, field.type)
@@ -101,16 +109,107 @@ class ServerDatabaseApiImpl(
         return rowList
     }
 
+    override suspend fun getRowsWithRelation(
+        mainTable: TableWithFieldsModel,
+        relationTable: List<TableWithFieldsModel>
+    ): List<MixedRowModel> {
+        if (mainTable.fields.isEmpty()) return emptyList()
+
+        val relationTableMap: Map<String, TableWithFieldsModel> = relationTable.associateBy { it.table.name }
+        val relationLookupMap = mutableMapOf<String, Map<String, RowModel>>()
+        val rowList = mutableListOf<MixedRowModel>()
+
+        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+            val foreignFields = mainTable.fields.filter { field ->
+                field.role == FieldRole.FOREIGN &&
+                        !field.tableReference.isNullOrBlank() &&
+                        !field.columnReference.isNullOrBlank()
+            }
+
+            for (fkField in foreignFields) {
+                val refTableName = fkField.tableReference ?: continue
+                val refColumnName = fkField.columnReference ?: continue
+                if (relationLookupMap.containsKey(refTableName)) continue
+
+                val refTableMeta = relationTableMap[refTableName] ?: continue
+                if (refTableMeta.fields.isEmpty()) continue
+
+                val refColumns = refTableMeta.fields.joinToString(", ") { "`${it.name}`" }
+                val refSql = "SELECT $refColumns FROM `$refTableName`"
+                val lookupByKey = mutableMapOf<String, RowModel>()
+
+                connection.prepare(refSql).use { refStatement ->
+                    while (refStatement.step()) {
+                        val refCells = refTableMeta.fields.mapIndexed { idx, refField ->
+                            RawCellModel(
+                                columnName = refField.name,
+                                role = refField.role,
+                                type = refField.type,
+                                value = getValueAsString(refStatement, idx, refField.type)
+                            )
+                        }
+                        val refRow = RowModel(refCells)
+                        val keyVal = refCells.firstOrNull { it.columnName == refColumnName }?.value
+                        if (keyVal != null) {
+                            lookupByKey[keyVal] = refRow
+                        }
+                    }
+                }
+
+                relationLookupMap[refTableName] = lookupByKey
+            }
+
+            val mainColumns = mainTable.fields.joinToString(", ") { "`${it.name}`" }
+            val mainSql = "SELECT $mainColumns FROM `${mainTable.table.name}`"
+
+            connection.prepare(mainSql).use { statement ->
+                while (statement.step()) {
+                    val mixedCells = mainTable.fields.mapIndexed { index, field ->
+                        val rawValue = getValueAsString(statement, index, field.type)
+                        val isForeignWithRelation = field.role == FieldRole.FOREIGN &&
+                                !field.tableReference.isNullOrBlank()
+
+                        if (isForeignWithRelation) {
+                            val relatedRow = rawValue?.let { key ->
+                                relationLookupMap[field.tableReference]?.get(key)
+                            }
+                            CellType.Object(
+                                cell = ObjectCellModel(
+                                    columnName = field.name,
+                                    role = field.role,
+                                    type = field.type,
+                                    value = relatedRow
+                                )
+                            )
+                        } else {
+                            CellType.Raw(
+                                cell = RawCellModel(
+                                    columnName = field.name,
+                                    role = field.role,
+                                    type = field.type,
+                                    value = rawValue
+                                )
+                            )
+                        }
+                    }
+                    rowList.add(MixedRowModel(cells = mixedCells))
+                }
+            }
+        }
+
+        return rowList
+    }
+
     override suspend fun getRow(
         tableName: String,
         rowId: String,
         fields: List<FieldModel>
     ): RowModel {
-        val primaryField = fields.find { it.primary } ?: fields.firstOrNull()
+        val primaryField = fields.find { it.role == FieldRole.PRIMARY } ?: fields.firstOrNull()
         val primaryColumnName = primaryField?.name ?: "id"
 
         val sql = "SELECT * FROM `$tableName` WHERE `$primaryColumnName` = ?"
-        val cellList = mutableListOf<CellModel>()
+        val cellList = mutableListOf<RawCellModel>()
 
         sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
             connection.prepare(sql).use { statement ->
@@ -118,8 +217,8 @@ class ServerDatabaseApiImpl(
 
                 if (statement.step()) {
                     fields.forEachIndexed { index, field ->
-                        val cell = CellModel(
-                            isPrimary = field.primary,
+                        val cell = RawCellModel(
+                            role = field.role,
                             columnName = field.name,
                             type = field.type,
                             value = getValueAsString(statement, index, field.type)

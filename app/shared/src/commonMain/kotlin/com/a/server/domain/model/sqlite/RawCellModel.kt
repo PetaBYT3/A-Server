@@ -1,8 +1,8 @@
 package com.a.server.domain.model.sqlite
 
-data class CellModel(
+data class RawCellModel(
     val columnName: String,
-    val isPrimary: Boolean,
+    val role: FieldRole,
     val type: DataType,
     val value: String?
 )

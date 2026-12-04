@@ -5,7 +5,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,18 +36,14 @@ import aserver.app.shared.generated.resources.table_select
 import com.a.server.navigation.scene.ListDetailScene
 import com.a.server.navigation.scene.rememberListDetailSceneStrategy
 import com.a.server.presentation.ScreenEffect
-import com.a.server.presentation.authentication.AuthenticationAction
 import com.a.server.presentation.authentication.docs.AuthenticationDocsScreen
 import com.a.server.presentation.authentication.userdetail.AuthenticationDetailScreen
 import com.a.server.presentation.authentication.userlist.AuthenticationListScreen
-import com.a.server.presentation.dashboard.DashboardAction
 import com.a.server.presentation.dashboard.main.DashboardMainScreen
-import com.a.server.presentation.database.DatabaseAction
 import com.a.server.presentation.database.executesql.DatabaseExecuteSqlScreen
 import com.a.server.presentation.database.scheme.DatabaseSchemeScreen
 import com.a.server.presentation.database.tabledetail.TableDetailScreen
 import com.a.server.presentation.database.tablelist.TableListScreen
-import com.a.server.presentation.storage.StorageAction
 import com.a.server.presentation.storage.filedetail.FileDetailScreen
 import com.a.server.presentation.storage.filelist.FileListScreen
 import com.a.server.presentation.storage.folderlist.FolderListScreen
@@ -115,31 +111,13 @@ fun NavigationRoot(
                             ) {
                                 IconButton(
                                     onClick = { navigationState.navigateBack() },
-                                    content = { Icon(Icons.Rounded.ArrowBackIosNew, null) }
+                                    content = { Icon(Icons.Rounded.ArrowBack, null) }
                                 )
                             }
                         },
                         title = {
                             FadeAnimatedContent(topLevel) { targetState ->
                                 Text(text = targetState.label.asString())
-                            }
-                        },
-                        actions = {
-                            FadeAnimatedContent(topLevel) { targetState ->
-                                when (targetState) {
-                                    TopLevelDestinations.DASHBOARD -> {
-                                        DashboardAction(navigationState)
-                                    }
-                                    TopLevelDestinations.AUTHENTICATION -> {
-                                        AuthenticationAction(navigationState)
-                                    }
-                                    TopLevelDestinations.DATABASE -> {
-                                        DatabaseAction(navigationState)
-                                    }
-                                    TopLevelDestinations.STORAGE -> {
-                                        StorageAction(navigationState)
-                                    }
-                                }
                             }
                         }
                     )
@@ -198,7 +176,7 @@ fun NavigationRoot(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { TableDetailScreen(it.tableName) }
                             )
-                            entry<NavigationKey.SchemeScreen>(
+                            entry<NavigationKey.SchemaScreen>(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { DatabaseSchemeScreen() }
                             )

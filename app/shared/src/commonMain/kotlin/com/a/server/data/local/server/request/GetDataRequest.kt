@@ -6,5 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GetDataRequest(
     @SerialName("table_name")
-    val tableName: String
+    val tableName: String,
+    @SerialName("with_relation")
+    val withRelation: Boolean = false
 )

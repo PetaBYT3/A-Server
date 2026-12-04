@@ -41,7 +41,7 @@ class NavigationState {
             NavigationKey.AuthenticationDetail::class,
             NavigationKey.AuthenticationDocs::class,
             NavigationKey.TableDetailScreen::class,
-            NavigationKey.SchemeScreen::class,
+            NavigationKey.SchemaScreen::class,
             NavigationKey.ExecuteSqlScreen::class,
             NavigationKey.FileListScreen::class
         )

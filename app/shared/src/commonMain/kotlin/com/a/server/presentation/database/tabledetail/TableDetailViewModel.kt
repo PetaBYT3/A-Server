@@ -2,6 +2,7 @@ package com.a.server.presentation.database.tabledetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.a.server.domain.model.sqlite.FieldRole
 import com.a.server.domain.model.sqlite.RowModel
 import com.a.server.domain.repository.DatabaseRepository
 import com.a.server.navigation.NavigationEffect
@@ -177,7 +178,7 @@ class TableDetailViewModel(
             val tableName = tableComplete.tableWithFields.table.name
 
             val primaryColumn = tableComplete.tableWithFields.fields
-                .firstOrNull { fieldModel -> fieldModel.primary }
+                .firstOrNull { fieldModel -> fieldModel.role == FieldRole.PRIMARY }
                 ?.name
                 ?: return@launch
 

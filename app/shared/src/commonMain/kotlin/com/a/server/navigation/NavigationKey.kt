@@ -29,7 +29,7 @@ sealed interface NavigationKey: NavKey {
     data class TableDetailScreen(val tableName: String): NavigationKey
 
     @Serializable
-    data object SchemeScreen: NavigationKey
+    data object SchemaScreen: NavigationKey
 
     @Serializable
     data object ExecuteSqlScreen: NavigationKey
