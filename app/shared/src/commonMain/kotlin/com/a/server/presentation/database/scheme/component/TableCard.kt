@@ -89,7 +89,9 @@ fun TableCard(
                 count = 2
             ),
             content = {
-                Column {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
                     tableWithFieldsModel.fields.fastForEachIndexed { index, fieldModel ->
                         Row(
                             modifier = Modifier
@@ -107,12 +109,6 @@ fun TableCard(
                                 Icon(Icons.Rounded.Key, null)
                             }
                             Text(text = fieldModel.type.name)
-                        }
-                        if (index != tableWithFieldsModel.fields.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier
-                                    .height(DividerDefaults.Thickness)
-                            )
                         }
                     }
                 }

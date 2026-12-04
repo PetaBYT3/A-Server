@@ -19,7 +19,7 @@ import com.a.server.data.local.room.table.TableEntity
         FieldEntity::class,
         FolderEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @ColumnTypeConverters(

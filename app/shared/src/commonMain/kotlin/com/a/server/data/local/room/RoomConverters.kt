@@ -3,7 +3,8 @@ package com.a.server.data.local.room
 import androidx.compose.ui.geometry.Offset
 import androidx.room3.ColumnTypeConverter
 import androidx.room3.ProvidedColumnTypeConverter
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.Action
+import com.a.server.domain.model.sqlite.DataType
 
 @ProvidedColumnTypeConverter
 class RoomConverters {
@@ -28,5 +29,17 @@ class RoomConverters {
     @ColumnTypeConverter
     fun toSqlDataType(name: String): DataType {
         return DataType.valueOf(name)
+    }
+
+    @ColumnTypeConverter
+    fun fromAction(action: Action): String {
+        return action.name
+    }
+
+    @ColumnTypeConverter
+    fun toAction(name: String?): Action? {
+        return if (name != null) {
+            Action.valueOf(name)
+        } else null
     }
 }

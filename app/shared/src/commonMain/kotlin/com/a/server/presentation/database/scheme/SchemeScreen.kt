@@ -3,10 +3,13 @@ package com.a.server.presentation.database.scheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -134,147 +138,143 @@ private fun Content(
         canvasPanOffset = clampCanvasPan(newPan, clampedScale)
     }
 
-    Box(
+    Column(
         modifier = Modifier
-            .padding(start = 15.dp, end = 15.dp, bottom = 15.dp)
-            .fillMaxSize()
-            .border(
-                width = ListItemDefaults.SegmentedGap,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(16.dp)
-            )
-            .clip(RoundedCornerShape(15.dp))
-            .clipToBounds()
-            .onSizeChanged { viewPortSize = it }
-            .pointerInput(worldWidthPx, worldHeightPx, viewPortSize) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    val oldScale = scale
-                    val newScale = (scale * zoom).coerceIn(0.4f, 2.0f)
-                    val nextPan = (canvasPanOffset - centroid) * (newScale / oldScale) + centroid + pan
-                    scale = newScale
-                    canvasPanOffset = clampCanvasPan(nextPan, newScale)
-                }
-            },
-        contentAlignment = Alignment.TopStart
+            .fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 15.dp, end = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
+            Slider(
+                modifier = Modifier
+                    .weight(1f),
+                value = scale,
+                onValueChange = { updateZoomFromCenter(it) },
+                valueRange = 0.4f..2.0f
+            )
+            Spacer(
+                modifier = Modifier
+                    .width(10.dp)
+            )
+            FilledIconButton(
+                onClick = { updateZoomFromCenter(scale - 0.1f) },
+                content = { Icon(Icons.Rounded.Remove, null) }
+            )
+            FilledIconButton(
+                onClick = { updateZoomFromCenter(scale + 0.1f) },
+                content = { Icon(Icons.Rounded.Add, null) }
+            )
+        }
         Box(
             modifier = Modifier
-                .wrapContentSize(unbounded = true, align = Alignment.TopStart)
-                .size(worldWidthDp, worldHeightDp)
-                .graphicsLayer {
-                    translationX = canvasPanOffset.x
-                    translationY = canvasPanOffset.y
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(0f, 0f)
-                }
+                .padding(start = 15.dp, end = 15.dp, bottom = 15.dp)
+                .weight(1f)
+                .border(
+                    width = ListItemDefaults.SegmentedGap,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clip(RoundedCornerShape(15.dp))
+                .clipToBounds()
+                .onSizeChanged { viewPortSize = it }
+                .pointerInput(worldWidthPx, worldHeightPx, viewPortSize) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        val oldScale = scale
+                        val newScale = (scale * zoom).coerceIn(0.4f, 2.0f)
+                        val nextPan = (canvasPanOffset - centroid) * (newScale / oldScale) + centroid + pan
+                        scale = newScale
+                        canvasPanOffset = clampCanvasPan(nextPan, newScale)
+                    }
+                },
+            contentAlignment = Alignment.TopStart
         ) {
-            Canvas(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .wrapContentSize(unbounded = true, align = Alignment.TopStart)
+                    .size(worldWidthDp, worldHeightDp)
+                    .graphicsLayer {
+                        translationX = canvasPanOffset.x
+                        translationY = canvasPanOffset.y
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    }
             ) {
-                val cellSize = 32.dp.toPx()
-                val minorStroke = 1.dp.toPx()
-                val majorStroke = 1.5.dp.toPx()
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                ) {
+                    val cellSize = 32.dp.toPx()
+                    val minorStroke = 1.dp.toPx()
+                    val majorStroke = 1.5.dp.toPx()
 
-                // Garis Vertikal
-                var colIndex = 0
-                var x = 0f
-                while (x <= size.width) {
-                    val isMajor = colIndex % 4 == 0
-                    drawLine(
-                        color = if (isMajor) majorGridColor else minorGridColor,
-                        start = Offset(x, 0f),
-                        end = Offset(x, size.height),
-                        strokeWidth = if (isMajor) majorStroke else minorStroke
-                    )
-                    x += cellSize
-                    colIndex++
+                    // Garis Vertikal
+                    var colIndex = 0
+                    var x = 0f
+                    while (x <= size.width) {
+                        val isMajor = colIndex % 4 == 0
+                        drawLine(
+                            color = if (isMajor) majorGridColor else minorGridColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x, size.height),
+                            strokeWidth = if (isMajor) majorStroke else minorStroke
+                        )
+                        x += cellSize
+                        colIndex++
+                    }
+
+                    // Garis Horizontal
+                    var rowIndex = 0
+                    var y = 0f
+                    while (y <= size.height) {
+                        val isMajor = rowIndex % 4 == 0
+                        drawLine(
+                            color = if (isMajor) majorGridColor else minorGridColor,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = if (isMajor) majorStroke else minorStroke
+                        )
+                        y += cellSize
+                        rowIndex++
+                    }
                 }
 
-                // Garis Horizontal
-                var rowIndex = 0
-                var y = 0f
-                while (y <= size.height) {
-                    val isMajor = rowIndex % 4 == 0
-                    drawLine(
-                        color = if (isMajor) majorGridColor else minorGridColor,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = if (isMajor) majorStroke else minorStroke
-                    )
-                    y += cellSize
-                    rowIndex++
-                }
-            }
-
-            state.tables.fastForEach { tableWithFieldsModel ->
-                val tableName = tableWithFieldsModel.table.name
-                key(tableName) {
-                    TableCard(
-                        tableWithFieldsModel = tableWithFieldsModel,
-                        positionProvider = {
-                            localPositions[tableName] ?: tableWithFieldsModel.table.position
-                        },
-                        onDrag = { delta ->
-                            val current = localPositions[tableName] ?: tableWithFieldsModel.table.position
-                            val size = localSizes[tableName] ?: IntSize.Zero
-                            localPositions[tableName] = clampCardPosition(current + delta, size)
-                        },
-                        onDragEnd = {
-                            val finalPos = localPositions[tableName] ?: return@TableCard
-                            onAction(
-                                SchemeAction.OnDragComplete(
-                                    tableWithField = tableWithFieldsModel.copy(
-                                        table = tableWithFieldsModel.table.copy(position = finalPos)
+                state.tables.fastForEach { tableWithFieldsModel ->
+                    val tableName = tableWithFieldsModel.table.name
+                    key(tableName) {
+                        TableCard(
+                            tableWithFieldsModel = tableWithFieldsModel,
+                            positionProvider = {
+                                localPositions[tableName] ?: tableWithFieldsModel.table.position
+                            },
+                            onDrag = { delta ->
+                                val current = localPositions[tableName] ?: tableWithFieldsModel.table.position
+                                val size = localSizes[tableName] ?: IntSize.Zero
+                                localPositions[tableName] = clampCardPosition(current + delta, size)
+                            },
+                            onDragEnd = {
+                                val finalPos = localPositions[tableName] ?: return@TableCard
+                                onAction(
+                                    SchemeAction.OnDragComplete(
+                                        tableWithField = tableWithFieldsModel.copy(
+                                            table = tableWithFieldsModel.table.copy(position = finalPos)
+                                        )
                                     )
                                 )
-                            )
-                        },
-                        onSizeMeasured = { size ->
-                            localSizes[tableName] = size
-                        }
-                    )
+                            },
+                            onSizeMeasured = { size ->
+                                localSizes[tableName] = size
+                            }
+                        )
+                    }
                 }
             }
         }
-
-        SegmentedListItem(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(15.dp)
-                .width(250.dp),
-            colors = ListItemDefaults.segmentedColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            shapes = ListItemDefaults.segmentedShapes(
-                index = 0,
-                count = 1
-            ),
-            content = {
-                Row {
-                    Slider(
-                        modifier = Modifier
-                            .weight(1f),
-                        value = scale,
-                        onValueChange = { updateZoomFromCenter(it) },
-                        valueRange = 0.4f..2.0f
-                    )
-                    Spacer(
-                        modifier = Modifier
-                            .width(10.dp)
-                    )
-                    FilledTonalIconButton(
-                        onClick = { updateZoomFromCenter(scale - 0.1f) },
-                        content = { Icon(Icons.Rounded.Remove, null) }
-                    )
-                    FilledTonalIconButton(
-                        onClick = { updateZoomFromCenter(scale + 0.1f) },
-                        content = { Icon(Icons.Rounded.Add, null) }
-                    )
-                }
-            }
-        )
     }
 }
 

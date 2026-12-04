@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledIconButton
@@ -49,11 +50,12 @@ import aserver.app.shared.generated.resources.delete_row
 import aserver.app.shared.generated.resources.delete_table
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
+import aserver.app.shared.generated.resources.row
 import aserver.app.shared.generated.resources.row_delete_confirm
 import aserver.app.shared.generated.resources.table_24
 import aserver.app.shared.generated.resources.table_delete_confirm
 import aserver.app.shared.generated.resources.type
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.CellModel
 import com.a.server.domain.model.sqlite.FieldModel
 import com.a.server.domain.model.sqlite.RowModel
@@ -190,7 +192,28 @@ fun TableDetailScreen(
         visible = state.isDeleteRowsDialogVisible,
         icon = Icons.Rounded.Delete,
         title = stringResource(Res.string.delete_row),
-        content = { Text(text = stringResource(Res.string.row_delete_confirm)) },
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(15.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(text = stringResource(Res.string.row_delete_confirm))
+                SegmentedListItem(
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    ),
+                    shapes = ListItemDefaults.segmentedShapes(0, 1),
+                    leadingContent = { Icon(Icons.Rounded.TableRows, null) },
+                    content = {
+                        Text(
+                            text = "${state.selectedRows.size} ${stringResource(Res.string.row)}"
+                        )
+                    }
+                )
+            }
+        },
         isCrucialAction = true,
         confirmButton = {
             onAction(TableDetailAction.DeleteRow)
@@ -412,7 +435,9 @@ private fun Preview() {
                             primary = true,
                             name = "id",
                             type = DataType.TEXT,
-                            defaultValue = ""
+                            tableReference = null,
+                            columnReference = null,
+                            onDelete = null
                         ),
                         FieldModel(
                             id = "",
@@ -420,7 +445,9 @@ private fun Preview() {
                             primary = false,
                             name = "name",
                             type = DataType.TEXT,
-                            defaultValue = ""
+                            tableReference = null,
+                            columnReference = null,
+                            onDelete = null
                         )
                     )
                 ),

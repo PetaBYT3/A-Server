@@ -1,6 +1,6 @@
 package com.a.server.presentation.database.tablelist
 
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
 
 sealed interface TableListAction {

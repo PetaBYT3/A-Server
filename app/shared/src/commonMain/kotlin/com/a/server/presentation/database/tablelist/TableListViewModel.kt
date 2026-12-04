@@ -2,7 +2,7 @@ package com.a.server.presentation.database.tablelist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.FieldModel
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import com.a.server.domain.repository.DatabaseRepository

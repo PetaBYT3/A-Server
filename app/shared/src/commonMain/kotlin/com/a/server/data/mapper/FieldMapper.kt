@@ -10,7 +10,9 @@ fun FieldEntity.toModel(): FieldModel {
         primary = this.primary,
         name = this.name,
         type = this.type,
-        defaultValue = this.defaultValue
+        tableReference = this.tableReference,
+        columnReference = this.columnReference,
+        onDelete = this.onDelete,
     )
 }
 
@@ -21,6 +23,8 @@ fun FieldModel.toEntity(): FieldEntity {
         primary = this.primary,
         name = this.name,
         type = this.type,
-        defaultValue = this.defaultValue
+        tableReference = this.tableReference,
+        columnReference = this.columnReference,
+        onDelete = this.onDelete
     )
 }

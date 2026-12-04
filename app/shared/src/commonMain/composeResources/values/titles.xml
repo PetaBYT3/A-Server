@@ -24,7 +24,10 @@
     <string name="sql">SQL</string>
     <string name="table">Table</string>
     <string name="table_name">Table Name</string>
+    <string name="row">Row</string>
+    <string name="row_name">Row Name</string>
     <string name="primary">Primary Key</string>
+    <string name="foreign">Foreign Key</string>
     <string name="name">Name</string>
     <string name="type">Type</string>
     <string name="default_value">Default Value</string>

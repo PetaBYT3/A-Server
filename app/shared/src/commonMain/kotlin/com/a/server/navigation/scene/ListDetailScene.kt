@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,56 +23,42 @@ import com.a.server.presentation.ui.consumeStartSpace
 class ListDetailScene <T: Any> (
     val listEntries: NavEntry<T>,
     val detailEntry: NavEntry<T>?,
-    val extraEntry: NavEntry<T>?,
     override val key: Any,
     override val previousEntries: List<NavEntry<T>>
 ): Scene<T> {
     override val entries: List<NavEntry<T>> = listOfNotNull(
         listEntries,
-        detailEntry,
-        extraEntry
+        detailEntry
     )
 
     override val content: @Composable () -> Unit = {
         val placeholder = listEntries.metadata[PLACEHOLDER_KEY] as? @Composable () -> Unit
-        val hasExtra = extraEntry != null
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            val listWeight by animateFloatAsState(
-                targetValue = if (hasExtra) 0f else 0.4f
-            )
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .weight(listWeight)
+                    .fillMaxWidth(0.45f)
             ) {
                 listEntries.Content()
             }
-
-            val detailWeight = if (hasExtra) 1f else 0.6f
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .weight(detailWeight)
+                    .fillMaxWidth()
                     .consumeStartSpace(15.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                ) {
-                    AnimatedContent(
-                        targetState = detailEntry,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() }
-                    ) { targetScene ->
-                        if (targetScene != null) {
-                            targetScene.Content()
-                        } else {
-                            placeholder?.invoke()
-                        }
+                AnimatedContent(
+                    targetState = detailEntry,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() }
+                ) { targetScene ->
+                    if (targetScene != null) {
+                        targetScene.Content()
+                    } else {
+                        placeholder?.invoke()
                     }
                 }
             }

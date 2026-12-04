@@ -4,8 +4,9 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.PrimaryKey
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.DataType
 import com.a.server.data.local.room.table.TableEntity
+import com.a.server.domain.model.sqlite.Action
 
 @Entity(
     tableName = "field",
@@ -26,6 +27,10 @@ data class FieldEntity(
     val primary: Boolean,
     val name: String,
     val type: DataType,
-    @ColumnInfo("default_value")
-    val defaultValue: String
+    @ColumnInfo("table_reference")
+    val tableReference: String? = null,
+    @ColumnInfo("column_refence")
+    val columnReference: String? = null,
+    @ColumnInfo("on_delete")
+    val onDelete: Action? = null
 )

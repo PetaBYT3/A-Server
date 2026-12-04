@@ -3,7 +3,7 @@ package com.a.server.data.local.sqlite
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.execSQL
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.DataType
 import com.a.server.data.local.platform.DirectoryApi
 import com.a.server.domain.model.sqlite.CellModel
 import com.a.server.domain.model.sqlite.FieldModel
@@ -33,22 +33,31 @@ class ServerDatabaseApiImpl(
         tableName: String,
         fields: List<FieldModel>
     ) {
-        val primaryColumns = fields.filter { it.primary }.joinToString(", ") { field ->
-            "${field.name} ${field.type.name} PRIMARY KEY"
-        }
-        val normalColumns = fields.filter { !it.primary }.joinToString(", ") { field ->
-            "${field.name} ${field.type.name}"
+        val columnDefinitions = fields.map { field ->
+            val baseDef = "`${field.name}` ${field.type.name}"
+            if (field.primary) "$baseDef PRIMARY KEY" else baseDef
         }
 
-        val columnsDef = listOf(primaryColumns, normalColumns)
+        val foreignKeyDefinitions = fields
+            .filter { !it.tableReference.isNullOrBlank() && !it.columnReference.isNullOrBlank() }
+            .map { field ->
+                val onDeleteClause = field.onDelete
+                    ?.let { " ON DELETE ${it.raw}" }
+                    .orEmpty()
+
+                "FOREIGN KEY (`${field.name}`) REFERENCES `${field.tableReference}`(`${field.columnReference}`)$onDeleteClause"
+            }
+
+        val columnsDef = (columnDefinitions + foreignKeyDefinitions)
             .filter { it.isNotEmpty() }
             .joinToString(", ")
 
         val sql = """
-            CREATE TABLE IF NOT EXISTS $tableName ($columnsDef)
-        """.trimIndent()
+        CREATE TABLE IF NOT EXISTS `$tableName` ($columnsDef)
+    """.trimIndent()
 
         sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+            connection.execSQL("PRAGMA foreign_keys = ON;")
             connection.prepare(sql).use { statement ->
                 statement.step()
             }

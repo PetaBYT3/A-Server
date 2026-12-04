@@ -34,7 +34,6 @@ class ListDetailSceneStrategy <T: Any> (
         return ListDetailScene(
             listEntries = listEntry,
             detailEntry = detailEntry,
-            extraEntry = extraEntry,
             key = listEntry.contentKey,
             previousEntries = entries.dropLast(1)
         )

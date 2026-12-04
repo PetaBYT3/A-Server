@@ -20,15 +20,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.KeyOff
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -50,20 +52,25 @@ import aserver.app.shared.generated.resources.add_table
 import aserver.app.shared.generated.resources.delete_table
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
+import aserver.app.shared.generated.resources.foreign
 import aserver.app.shared.generated.resources.name
+import aserver.app.shared.generated.resources.primary
 import aserver.app.shared.generated.resources.search
 import aserver.app.shared.generated.resources.table_24
 import aserver.app.shared.generated.resources.table_delete_confirm
 import aserver.app.shared.generated.resources.table_name
-import com.a.server.core.type.DataType
+import com.a.server.domain.model.sqlite.DataType
+import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
+import com.a.server.presentation.ui.DirectionalAnimatedVisibility
 import com.a.server.presentation.ui.GenericExposedDropDownMenu
 import com.a.server.presentation.ui.GenericExposedDropDownMenuItem
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
+import com.a.server.presentation.ui.VisibilityDirection
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
@@ -150,6 +157,7 @@ fun TableListScreen(
                     items = state.tableToUpsert.fields,
                     key = { _, fieldModel -> fieldModel.id }
                 ) { index, fieldModel ->
+                    var isForeignKey by remember { mutableStateOf(false) }
                     SegmentedListItem(
                         modifier = Modifier
                             .animateItem(),
@@ -157,9 +165,12 @@ fun TableListScreen(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         ),
                         shapes = ListItemDefaults.segmentedShapes(index, state.tableToUpsert.fields.size),
-                        leadingContent = {
-                            Column {
-                                IconToggleButton(
+                        overlineContent = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                FilledTonalToggleButton(
                                     checked = fieldModel.primary,
                                     onCheckedChange = {
                                         val action = TableListAction.PrimaryKeyToggle(
@@ -168,90 +179,202 @@ fun TableListScreen(
                                         onAction(action)
                                     },
                                     content = {
-                                        Icon(
-                                            imageVector = if (fieldModel.primary) {
-                                                Icons.Rounded.Key
-                                            } else {
-                                                Icons.Rounded.KeyOff
-                                            },
-                                            contentDescription = null
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.Key, null)
+                                            Text(text = stringResource(Res.string.primary))
+                                        }
                                     }
+                                )
+                                FilledTonalToggleButton(
+                                    checked = isForeignKey,
+                                    onCheckedChange = {
+                                        isForeignKey = it
+                                    },
+                                    content = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.Key, null)
+                                            Text(text = stringResource(Res.string.foreign))
+                                        }
+                                    }
+                                )
+                                Spacer(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                )
+                                IconButton(
+                                    onClick = { onAction(TableListAction.RemoveField(fieldModel.id)) },
+                                    content = { Icon(Icons.Rounded.Remove, null) }
                                 )
                             }
                         },
                         content = {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                GenericExposedDropDownMenu(
-                                    modifier = Modifier
-                                        .width(125.dp),
-                                    content = { expanded, showDropDown ->
-                                        OutlinedTextField(
+                            Column {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    GenericExposedDropDownMenu(
+                                        modifier = Modifier
+                                            .width(125.dp),
+                                        content = { expanded, showDropDown ->
+                                            OutlinedTextField(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(),
+                                                value = fieldModel.type.name,
+                                                onValueChange = { },
+                                                label = { Text(text = "Type") },
+                                                readOnly = true,
+                                                trailingIcon = {
+                                                    val rotate by animateFloatAsState(
+                                                        targetValue = if (expanded) 180f else 0f
+                                                    )
+                                                    IconButton(
+                                                        onClick = { showDropDown() },
+                                                        content = {
+                                                            Icon(
+                                                                modifier = Modifier
+                                                                    .rotate(rotate),
+                                                                imageVector = Icons.Rounded.ArrowDropDown,
+                                                                contentDescription = null
+                                                            )
+                                                        }
+                                                    )
+                                                }
+                                            )
+                                        },
+                                        items = DataType.entries,
+                                        itemContent = { item, dismissDropDown ->
+                                            GenericExposedDropDownMenuItem(
+                                                selected = fieldModel.type == item,
+                                                onClick = {
+                                                    val action = TableListAction.FieldTypeTextField(
+                                                        id = fieldModel.id,
+                                                        newType = item
+                                                    )
+                                                    onAction(action)
+                                                    dismissDropDown()
+                                                },
+                                                text = item.name
+                                            )
+                                        }
+                                    )
+                                    OutlinedTextField(
+                                        modifier = Modifier
+                                            .weight(1f),
+                                        value = fieldModel.name,
+                                        onValueChange = {
+                                            val action = TableListAction.FieldNameTextField(
+                                                id = fieldModel.id,
+                                                newName = it
+                                            )
+                                            onAction(action)
+                                        },
+                                        label = { Text(text = stringResource(Res.string.name)) }
+                                    )
+                                }
+                                DirectionalAnimatedVisibility(
+                                    visible = isForeignKey,
+                                    direction = VisibilityDirection.Bottom
+                                ) {
+                                    var selectedTable by remember { mutableStateOf<TableWithFieldsModel?>(null) }
+                                    var selectedColumn by remember { mutableStateOf("") }
+                                    Row(
+                                        modifier = Modifier
+                                            .padding(top = 15.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        GenericExposedDropDownMenu(
                                             modifier = Modifier
-                                                .fillMaxWidth(),
-                                            value = fieldModel.type.name,
-                                            onValueChange = { },
-                                            label = { Text(text = "Type") },
-                                            readOnly = true,
-                                            trailingIcon = {
-                                                val rotate by animateFloatAsState(
-                                                    targetValue = if (expanded) 180f else 0f
-                                                )
-                                                IconButton(
-                                                    onClick = { showDropDown() },
-                                                    content = {
-                                                        Icon(
-                                                            modifier = Modifier
-                                                                .rotate(rotate),
-                                                            imageVector = Icons.Rounded.ArrowDropDown,
-                                                            contentDescription = null
+                                                .width(125.dp),
+                                            content = { expanded, showDropDown ->
+                                                OutlinedTextField(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(),
+                                                    value = selectedTable?.table?.name ?: "",
+                                                    onValueChange = { },
+                                                    label = { Text(text = stringResource(Res.string.table_name)) },
+                                                    readOnly = true,
+                                                    trailingIcon = {
+                                                        val rotate by animateFloatAsState(
+                                                            targetValue = if (expanded) 180f else 0f
+                                                        )
+                                                        IconButton(
+                                                            onClick = { showDropDown() },
+                                                            content = {
+                                                                Icon(
+                                                                    modifier = Modifier
+                                                                        .rotate(rotate),
+                                                                    imageVector = Icons.Rounded.ArrowDropDown,
+                                                                    contentDescription = null
+                                                                )
+                                                            }
                                                         )
                                                     }
                                                 )
+                                            },
+                                            items = state.tables,
+                                            itemContent = { item, dismissDropDown ->
+                                                GenericExposedDropDownMenuItem(
+                                                    selected = selectedTable == item,
+                                                    onClick = {
+                                                        selectedTable = item
+                                                        selectedColumn = ""
+                                                        dismissDropDown()
+                                                    },
+                                                    text = item.table.name
+                                                )
                                             }
                                         )
-                                    },
-                                    items = DataType.entries,
-                                    itemContent = { item, dismissDropDown ->
-                                        GenericExposedDropDownMenuItem(
-                                            selected = fieldModel.type == item,
-                                            onClick = {
-                                                val action = TableListAction.FieldTypeTextField(
-                                                    id = fieldModel.id,
-                                                    newType = item
+                                        GenericExposedDropDownMenu(
+                                            modifier = Modifier
+                                                .weight(1f),
+                                            content = { expanded, showDropDown ->
+                                                OutlinedTextField(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(),
+                                                    value = selectedColumn,
+                                                    onValueChange = { },
+                                                    label = { Text(text = stringResource(Res.string.name)) },
+                                                    readOnly = true,
+                                                    trailingIcon = {
+                                                        val rotate by animateFloatAsState(
+                                                            targetValue = if (expanded) 180f else 0f
+                                                        )
+                                                        IconButton(
+                                                            onClick = { showDropDown() },
+                                                            content = {
+                                                                Icon(
+                                                                    modifier = Modifier
+                                                                        .rotate(rotate),
+                                                                    imageVector = Icons.Rounded.ArrowDropDown,
+                                                                    contentDescription = null
+                                                                )
+                                                            }
+                                                        )
+                                                    }
                                                 )
-                                                onAction(action)
-                                                dismissDropDown()
                                             },
-                                            text = item.name
+                                            items = selectedTable?.fields ?: emptyList(),
+                                            itemContent = { item, dismissDropDown ->
+                                                GenericExposedDropDownMenuItem(
+                                                    selected = selectedColumn == item.name,
+                                                    onClick = {
+                                                        selectedColumn = item.name
+                                                        dismissDropDown()
+                                                    },
+                                                    text = item.name
+                                                )
+                                            }
                                         )
                                     }
-                                )
-                                OutlinedTextField(
-                                    modifier = Modifier
-                                        .weight(1f),
-                                    value = fieldModel.name,
-                                    onValueChange = {
-                                        val action = TableListAction.FieldNameTextField(
-                                            id = fieldModel.id,
-                                            newName = it
-                                        )
-                                        onAction(action)
-                                    },
-                                    label = { Text(text = stringResource(Res.string.name)) }
-                                )
+                                }
                             }
-                        },
-                        trailingContent = {
-                            IconButton(
-                                onClick = { onAction(TableListAction.RemoveField(fieldModel.id)) },
-                                content = { Icon(Icons.Rounded.Remove, null) }
-                            )
                         }
                     )
                 }
