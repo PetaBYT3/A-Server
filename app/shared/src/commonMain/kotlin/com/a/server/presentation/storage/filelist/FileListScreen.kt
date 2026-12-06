@@ -71,7 +71,7 @@ private fun Content(
     folderName: String,
     navigationState: NavigationState,
     state: FileListState,
-    onAction: (FileListlAction) -> Unit
+    onAction: (FileListAction) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -89,9 +89,9 @@ private fun Content(
                 checked = state.fileList.size == state.selectedFile.size,
                 onCheckedChange = { checked ->
                     if (checked) {
-                        onAction(FileListlAction.SelectAllFiles)
+                        onAction(FileListAction.SelectAllFiles)
                     } else {
-                        onAction(FileListlAction.UnselectAllFiles)
+                        onAction(FileListAction.UnselectAllFiles)
                     }
                 },
                 content = {
@@ -144,7 +144,6 @@ private fun Content(
                         modifier = Modifier,
                         icon = Icons.Rounded.QuestionMark,
                         title = stringResource(Res.string.empty),
-                        message = ""
                     )
                 }
                 return@LazyColumn
@@ -176,9 +175,9 @@ private fun Content(
                                 checked = fileModel in state.selectedFile,
                                 onCheckedChange = { checked ->
                                     if (!checked) {
-                                        onAction(FileListlAction.UnselectFile(fileModel))
+                                        onAction(FileListAction.UnselectFile(fileModel))
                                     } else {
-                                        onAction(FileListlAction.SelectFile(fileModel))
+                                        onAction(FileListAction.SelectFile(fileModel))
                                     }
                                 }
                             )

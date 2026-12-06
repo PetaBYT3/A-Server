@@ -6,14 +6,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -89,17 +88,12 @@ private fun Content(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
                 .padding(start = 15.dp, end = 15.dp),
             horizontalArrangement = Arrangement.End
         ) {
-            Button(
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ),
+            FilledTonalIconButton(
                 onClick = { onAction(UserDetailAction.DialogAlertDeleteAuthentication) },
-                content = { Text(text = stringResource(Res.string.delete)) }
+                content = { Icon(Icons.Rounded.Delete, null) }
             )
         }
         LazyColumn(

@@ -4,6 +4,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -32,6 +34,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowWidthSizeClass
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.auth_select
+import aserver.app.shared.generated.resources.folder_select
 import aserver.app.shared.generated.resources.table_select
 import com.a.server.navigation.scene.ListDetailScene
 import com.a.server.navigation.scene.rememberListDetailSceneStrategy
@@ -48,9 +51,7 @@ import com.a.server.presentation.storage.filedetail.FileDetailScreen
 import com.a.server.presentation.storage.filelist.FileListScreen
 import com.a.server.presentation.storage.folderlist.FolderListScreen
 import com.a.server.presentation.ui.DetailPlaceholder
-import com.a.server.presentation.ui.DirectionalAnimatedVisibility
 import com.a.server.presentation.ui.FadeAnimatedContent
-import com.a.server.presentation.ui.VisibilityDirection
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -72,7 +73,8 @@ fun NavigationRoot(
     NavigationSuiteScaffold(
         layoutType = when (windowSize) {
             WindowWidthSizeClass.COMPACT -> NavigationSuiteType.NavigationBar
-            else -> NavigationSuiteType.WideNavigationRailCollapsed
+            WindowWidthSizeClass.MEDIUM -> NavigationSuiteType.WideNavigationRailCollapsed
+            else -> NavigationSuiteType.WideNavigationRailExpanded
         },
         navigationSuiteColors = NavigationSuiteDefaults.colors(
             navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -93,7 +95,13 @@ fun NavigationRoot(
                             contentDescription = topLevelDestinations.label.asString()
                         )
                     },
-                    label = {}
+                    label = {
+                        if (windowSize == WindowWidthSizeClass.EXPANDED) {
+                            Text(
+                                text = topLevelDestinations.label.asString()
+                            )
+                        }
+                    }
                 )
             }
         },
@@ -105,19 +113,19 @@ fun NavigationRoot(
                             val validStack = navigationState.backStack.filter { navigationKey ->
                                 navigationKey != NavigationKey.DashboardMain
                             }
-                            DirectionalAnimatedVisibility(
-                                visible = validStack.size > 1,
-                                direction = VisibilityDirection.Start
-                            ) {
-                                IconButton(
-                                    onClick = { navigationState.navigateBack() },
-                                    content = { Icon(Icons.Rounded.ArrowBack, null) }
-                                )
-                            }
+                            IconButton(
+                                onClick = { navigationState.navigateBack() },
+                                content = { Icon(Icons.Rounded.ArrowBack, null) },
+                                enabled = validStack.size > 1
+                            )
                         },
                         title = {
                             FadeAnimatedContent(topLevel) { targetState ->
-                                Text(text = targetState.label.asString())
+                                Text(
+                                    modifier = Modifier
+                                        .width(300.dp),
+                                    text = targetState.label.asString()
+                                )
                             }
                         }
                     )
@@ -177,7 +185,6 @@ fun NavigationRoot(
                                 content = { TableDetailScreen(it.tableName) }
                             )
                             entry<NavigationKey.SchemaScreen>(
-                                metadata = ListDetailScene.detailPane(),
                                 content = { DatabaseSchemeScreen() }
                             )
                             entry<NavigationKey.ExecuteSqlScreen>(
@@ -190,7 +197,7 @@ fun NavigationRoot(
                                 metadata = ListDetailScene.listPane(
                                     placeholder = {
                                         DetailPlaceholder(
-                                            message = "Select Folder"
+                                            message = stringResource(Res.string.folder_select)
                                         )
                                     }
                                 ),

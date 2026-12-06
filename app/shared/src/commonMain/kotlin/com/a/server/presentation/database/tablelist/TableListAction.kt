@@ -5,7 +5,8 @@ import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
 
 sealed interface TableListAction {
-    data class SearchKey(val newKey: String): TableListAction
+    data class SearchVisibility(val isVisible: Boolean): TableListAction
+    data class SearchTextField(val newKey: String): TableListAction
 
     data object ShowUpsertTableDialog: TableListAction
     data object DismissUpsertTableDialog: TableListAction

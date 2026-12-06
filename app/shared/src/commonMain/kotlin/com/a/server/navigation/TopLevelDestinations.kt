@@ -1,11 +1,11 @@
 package com.a.server.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Lock
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.authentication
 import aserver.app.shared.generated.resources.dashboard
-import aserver.app.shared.generated.resources.dashboard_24
 import aserver.app.shared.generated.resources.database
 import aserver.app.shared.generated.resources.database_24px
 import aserver.app.shared.generated.resources.storage
@@ -20,7 +20,7 @@ enum class TopLevelDestinations(
 ) {
     DASHBOARD(
         key = NavigationKey.DashboardMain,
-        icon = UiIcon.Resource(Res.drawable.dashboard_24),
+        icon = UiIcon.Vector(Icons.Rounded.Dashboard),
         label = UiText.Resource(Res.string.dashboard)
     ),
     AUTHENTICATION(

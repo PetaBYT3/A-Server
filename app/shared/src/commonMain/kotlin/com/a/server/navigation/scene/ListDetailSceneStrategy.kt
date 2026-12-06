@@ -19,16 +19,26 @@ class ListDetailSceneStrategy <T: Any> (
             return null
         }
 
-        val listEntry = entries.findLast { navEntry ->
-            navEntry.metadata.containsKey(ListDetailScene.LIST_KEY)
-        } ?: return null
+        val topEntry = entries.lastOrNull() ?: return null
+        val isTopDetail = topEntry.metadata.containsKey(ListDetailScene.DETAIL_KEY)
+        val isTopList = topEntry.metadata.containsKey(ListDetailScene.LIST_KEY)
 
-        val detailEntry = entries.lastOrNull()?.takeIf { navEntry ->
-            navEntry.metadata.containsKey(ListDetailScene.DETAIL_KEY)
+        if (!isTopDetail && !isTopList) {
+            return null
         }
 
-        val extraEntry = entries.lastOrNull()?.takeIf { navEntry ->
-            navEntry.metadata.containsKey(ListDetailScene.EXTRA_KEY)
+        val listEntry: NavEntry<T>
+        val detailEntry: NavEntry<T>?
+
+        if (isTopDetail) {
+            val detailIndex = entries.lastIndex
+            listEntry = entries.subList(0, detailIndex).findLast { navEntry ->
+                navEntry.metadata.containsKey(ListDetailScene.LIST_KEY)
+            } ?: return null
+            detailEntry = topEntry
+        } else {
+            listEntry = topEntry
+            detailEntry = null
         }
 
         return ListDetailScene(

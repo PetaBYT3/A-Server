@@ -48,30 +48,30 @@ class FileListViewModel(
         }
     }
 
-    fun onAction(action: FileListlAction) {
+    fun onAction(action: FileListAction) {
         when (action) {
-            FileListlAction.SelectAllFiles -> {
+            FileListAction.SelectAllFiles -> {
                 _state.update { currentState ->
                     currentState.copy(
                         selectedFile = currentState.fileList
                     )
                 }
             }
-            FileListlAction.UnselectAllFiles -> {
+            FileListAction.UnselectAllFiles -> {
                 _state.update { currentState ->
                     currentState.copy(
                         selectedFile = emptyList()
                     )
                 }
             }
-            is FileListlAction.SelectFile -> {
+            is FileListAction.SelectFile -> {
                 _state.update { currentState ->
                     currentState.copy(
                         selectedFile = currentState.selectedFile + action.file
                     )
                 }
             }
-            is FileListlAction.UnselectFile -> {
+            is FileListAction.UnselectFile -> {
                 _state.update { currentState ->
                     currentState.copy(
                         selectedFile = currentState.selectedFile.filterNot { it.name == action.file.name }

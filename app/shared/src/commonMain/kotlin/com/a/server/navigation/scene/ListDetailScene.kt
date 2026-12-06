@@ -3,7 +3,6 @@
 package com.a.server.navigation.scene
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
@@ -26,6 +24,7 @@ class ListDetailScene <T: Any> (
     override val key: Any,
     override val previousEntries: List<NavEntry<T>>
 ): Scene<T> {
+
     override val entries: List<NavEntry<T>> = listOfNotNull(
         listEntries,
         detailEntry
@@ -68,7 +67,6 @@ class ListDetailScene <T: Any> (
     companion object {
         const val LIST_KEY = "ListDetailScene-List"
         const val DETAIL_KEY = "ListDetailScene-Detail"
-        const val EXTRA_KEY = "ListDetailExtraScene-Extra"
         const val PLACEHOLDER_KEY = "ListDetailScene-Placeholder"
 
         fun listPane(placeholder: @Composable (() -> Unit)): Map<String, Any> {
@@ -80,10 +78,6 @@ class ListDetailScene <T: Any> (
 
         fun detailPane(): Map<String, Any> {
             return mapOf(DETAIL_KEY to true)
-        }
-
-        fun extraPane(): Map<String, Any> {
-            return mapOf(EXTRA_KEY to true)
         }
     }
 }

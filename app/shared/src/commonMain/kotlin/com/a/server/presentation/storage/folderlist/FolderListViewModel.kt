@@ -35,6 +35,7 @@ class FolderListViewModel(
                             isFolderListLoading = false
                         )
                     }
+                    searchTextField("")
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
@@ -49,12 +50,22 @@ class FolderListViewModel(
 
     fun onAction(action: FolderListAction) {
         when (action) {
-            is FolderListAction.SearchQuery -> {
+            is FolderListAction.SearchVisibility -> {
                 _state.update { currentState ->
-                    currentState.copy(
-                        searchQuery = action.newQuery
-                    )
+                    if (action.visible) {
+                        currentState.copy(
+                            isSearchVisible = true
+                        )
+                    } else {
+                        searchTextField("")
+                        currentState.copy(
+                            isSearchVisible = false
+                        )
+                    }
                 }
+            }
+            is FolderListAction.SearchTextField -> {
+                searchTextField(action.newQuery)
             }
             FolderListAction.ShowUpsertFolderDialog -> {
                 _state.update { currentState ->
@@ -89,6 +100,21 @@ class FolderListViewModel(
             FolderListAction.UpsertFolder -> {
                 upsertFolderList()
             }
+        }
+    }
+
+    private fun searchTextField(newQuery: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                searchQuery = newQuery,
+                filteredFolderList = if (newQuery.isBlank()) {
+                    currentState.folderList
+                } else {
+                    currentState.folderList.filter { folderModel ->
+                        folderModel.name.contains(other = newQuery, ignoreCase = true)
+                    }
+                }
+            )
         }
     }
 

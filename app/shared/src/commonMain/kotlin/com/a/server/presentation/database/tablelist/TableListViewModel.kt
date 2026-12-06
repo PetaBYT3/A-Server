@@ -39,7 +39,7 @@ class TableListViewModel(
                             tables = tableModels
                         )
                     }
-                    searchKey("")
+                    searchTextField("")
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
@@ -54,8 +54,22 @@ class TableListViewModel(
 
     fun onAction(action: TableListAction) {
         when (action) {
-            is TableListAction.SearchKey -> {
-                searchKey(action.newKey)
+            is TableListAction.SearchVisibility -> {
+                _state.update { currentState ->
+                    if (action.isVisible) {
+                        currentState.copy(
+                            isSearchVisible = true,
+                        )
+                    } else {
+                        searchTextField("")
+                        currentState.copy(
+                            isSearchVisible = false
+                        )
+                    }
+                }
+            }
+            is TableListAction.SearchTextField -> {
+                searchTextField(action.newKey)
             }
             TableListAction.ShowUpsertTableDialog -> {
                 _state.update { currentState ->
@@ -123,7 +137,7 @@ class TableListViewModel(
         }
     }
 
-    private fun searchKey(key: String) {
+    private fun searchTextField(key: String) {
         _state.update { currentState ->
             currentState.copy(
                 searchKey = key,

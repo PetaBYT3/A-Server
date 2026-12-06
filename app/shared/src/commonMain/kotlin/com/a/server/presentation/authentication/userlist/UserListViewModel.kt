@@ -16,14 +16,15 @@ class UserListViewModel(
     private val authenticationRepository: AuthenticationRepository,
     private val screenEffect: ScreenEffect,
 ): ViewModel() {
+
     private val _state = MutableStateFlow(UserListState())
     val state = _state.asStateFlow()
 
     init {
-        getAuthenticationList()
+        getUserList()
     }
 
-    private fun getAuthenticationList() {
+    private fun getUserList() {
         viewModelScope.launch {
             authenticationRepository.getList().collect { either ->
                 either.onRight { authenticationModels ->
@@ -33,7 +34,7 @@ class UserListViewModel(
                             isAuthenticationListLoading = false
                         )
                     }
-                    search(query = "")
+                    searchTextField("")
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
@@ -48,15 +49,31 @@ class UserListViewModel(
 
     fun onAction(action: UserListAction) {
         when (action) {
-            is UserListAction.Search -> {
-                search(query = action.newSearch)
+            is UserListAction.SearchVisibility -> {
+                _state.update { currentState ->
+                    if (action.visible) {
+                        currentState.copy(
+                            isSearchVisible = true
+                        )
+                    } else {
+                        searchTextField("")
+                        currentState.copy(
+                            isSearchVisible = false
+                        )
+                    }
+                }
+            }
+            is UserListAction.SearchTextField -> {
+                searchTextField(action.newQuery)
             }
             is UserListAction.Select -> {
-                select(id = action.newId)
+                select(action.newId)
             }
             UserListAction.DeleteAlertDialog -> {
                 _state.update { currentState ->
-                    currentState.copy(isDeleteDialogVisible = !currentState.isDeleteDialogVisible)
+                    currentState.copy(
+                        isDeleteDialogVisible = !currentState.isDeleteDialogVisible
+                    )
                 }
             }
             UserListAction.Delete -> {
@@ -65,19 +82,17 @@ class UserListViewModel(
         }
     }
 
-    private fun search(query: String) {
-        val filteredAuthenticationList = if (query.isBlank()) {
-            _state.value.authenticationList
-        } else {
-            _state.value.authenticationList.filter { authenticationUi ->
-                authenticationUi.email.contains(other = query, ignoreCase = true)
-            }
-        }
-
+    private fun searchTextField(newQuery: String) {
         _state.update { currentState ->
             currentState.copy(
-                searchKey = query,
-                filteredAuthenticationList = filteredAuthenticationList
+                searchQuery = newQuery,
+                filteredAuthenticationList = if (newQuery.isBlank()) {
+                    currentState.authenticationList
+                } else {
+                    currentState.authenticationList.filter { authenticationModel ->
+                        authenticationModel.email.contains(other = newQuery, ignoreCase = true)
+                    }
+                }
             )
         }
     }
@@ -114,4 +129,5 @@ class UserListViewModel(
             }
         }
     }
+
 }

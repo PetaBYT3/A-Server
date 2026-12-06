@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,12 +12,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -40,9 +42,13 @@ import aserver.app.shared.generated.resources.search
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
+import com.a.server.presentation.ui.DirectionalAnimatedVisibility
+import com.a.server.presentation.ui.IconButtonGroupSplit
+import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
+import com.a.server.presentation.ui.VisibilityDirection
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -100,25 +106,51 @@ private fun Content(
             .fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 15.dp, end = 15.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 15.dp, end = 15.dp)
         ) {
-            SimpleTextFieldSearchBar(
+            Row(
                 modifier = Modifier
-                    .weight(1f),
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                placeholder = stringResource(Res.string.search),
-                query = state.searchQuery,
-                onQueryChange = { onAction(FolderListAction.SearchQuery(it)) }
-            )
-            FilledIconButton(
-                onClick = { onAction(FolderListAction.ShowUpsertFolderDialog) },
-                content = { Icon(Icons.Rounded.CreateNewFolder, null) }
-            )
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButtonGroupSplit {
+                    FilledTonalIconToggleButton(
+                        checked = state.isSearchVisible,
+                        onCheckedChange = { onAction(FolderListAction.SearchVisibility(it)) },
+                        shape = IconButtonGroupSplitDefaults.LeadingShape,
+                        content = { Icon(Icons.Rounded.Search, null) }
+                    )
+                    FilledTonalIconToggleButton(
+                        checked = false,
+                        onCheckedChange = {  },
+                        shape = IconButtonGroupSplitDefaults.TrailingShape,
+                        content = { Icon(Icons.Rounded.DocumentScanner, null) }
+                    )
+                }
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
+                )
+                FilledIconButton(
+                    onClick = { onAction(FolderListAction.ShowUpsertFolderDialog) },
+                    content = { Icon(Icons.Rounded.Add, null) }
+                )
+            }
+            DirectionalAnimatedVisibility(
+                visible = state.isSearchVisible,
+                direction = VisibilityDirection.Bottom
+            ) {
+                SimpleTextFieldSearchBar(
+                    modifier = Modifier
+                        .padding(top = 5.dp)
+                        .fillMaxWidth(),
+                    placeholder = stringResource(Res.string.search),
+                    query = state.searchQuery,
+                    onQueryChange = { onAction(FolderListAction.SearchTextField(it)) }
+                )
+            }
         }
         LazyColumn(
             modifier = Modifier
@@ -146,19 +178,18 @@ private fun Content(
                 }
                 return@LazyColumn
             }
-            if (state.folderList.isEmpty()) {
+            if (state.filteredFolderList.isEmpty()) {
                 item("isFolderListEmpty") {
                     MessageCard(
                         modifier = Modifier,
                         icon = Icons.Rounded.QuestionMark,
-                        title = stringResource(Res.string.empty),
-                        message = ""
+                        title = stringResource(Res.string.empty)
                     )
                 }
                 return@LazyColumn
             }
             itemsIndexed(
-                items = state.folderList,
+                items = state.filteredFolderList,
                 key = { _, folderModel -> folderModel.name }
             ) { index, folderModel ->
                 val targetNavigation = NavigationKey.FileListScreen(

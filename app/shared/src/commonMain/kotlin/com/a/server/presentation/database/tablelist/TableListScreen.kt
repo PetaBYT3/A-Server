@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -36,13 +37,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
+import aserver.app.shared.generated.resources.search
 import aserver.app.shared.generated.resources.table_24
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
+import com.a.server.presentation.ui.DirectionalAnimatedVisibility
 import com.a.server.presentation.ui.IconButtonGroupSplit
 import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
 import com.a.server.presentation.ui.MessageCard
+import com.a.server.presentation.ui.SimpleTextFieldSearchBar
+import com.a.server.presentation.ui.VisibilityDirection
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
@@ -79,62 +84,77 @@ private fun Content(
             .fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .padding(start = 15.dp, end = 15.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 15.dp, end = 15.dp)
         ) {
-            IconButtonGroupSplit {
-                FilledTonalIconToggleButton(
-                    checked = false,
-                    onCheckedChange = {
-
-                    },
-                    shape = IconButtonGroupSplitDefaults.LeadingShape,
-                    content = { Icon(Icons.Rounded.Search, null) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButtonGroupSplit {
+                    FilledTonalIconToggleButton(
+                        checked = state.isSearchVisible,
+                        onCheckedChange = { onAction(TableListAction.SearchVisibility(it)) },
+                        shape = IconButtonGroupSplitDefaults.LeadingShape,
+                        content = { Icon(Icons.Rounded.Search, null) }
+                    )
+                    val isLastStackSchema = navigationState.backStack.last()::class == NavigationKey.SchemaScreen::class
+                    FilledTonalIconToggleButton(
+                        checked = isLastStackSchema,
+                        onCheckedChange = {
+                            if (!isLastStackSchema) {
+                                navigationState.navigateTo(NavigationKey.SchemaScreen)
+                            } else {
+                                navigationState.navigateBack()
+                            }
+                        },
+                        shape = IconButtonGroupSplitDefaults.InnerShape,
+                        content = { Icon(Icons.Rounded.Schema, null) }
+                    )
+                    val isLastStackExecute = navigationState.backStack.last()::class == NavigationKey.ExecuteSqlScreen::class
+                    FilledTonalIconToggleButton(
+                        checked = isLastStackExecute,
+                        onCheckedChange = {
+                            if (!isLastStackExecute) {
+                                navigationState.navigateToDetail(NavigationKey.ExecuteSqlScreen)
+                            } else {
+                                navigationState.navigateBack()
+                            }
+                        },
+                        shape = IconButtonGroupSplitDefaults.InnerShape,
+                        content = { Icon(Icons.Rounded.Terminal, null) }
+                    )
+                    FilledTonalIconToggleButton(
+                        checked = false,
+                        onCheckedChange = {},
+                        shape = IconButtonGroupSplitDefaults.TrailingShape,
+                        content = { Icon(Icons.Rounded.DocumentScanner, null) }
+                    )
+                }
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
                 )
-                val isLastStackSchema = navigationState.backStack.last()::class == NavigationKey.SchemaScreen::class
-                FilledTonalIconToggleButton(
-                    checked = isLastStackSchema,
-                    onCheckedChange = {
-                        if (!isLastStackSchema) {
-                            navigationState.navigateToDetail(NavigationKey.SchemaScreen)
-                        } else {
-                            navigationState.navigateBack()
-                        }
-                    },
-                    shape = IconButtonGroupSplitDefaults.InnerShape,
-                    content = { Icon(Icons.Rounded.Schema, null) }
-                )
-                val isLastStackExecute = navigationState.backStack.last()::class == NavigationKey.ExecuteSqlScreen::class
-                FilledTonalIconToggleButton(
-                    checked = isLastStackExecute,
-                    onCheckedChange = {
-                        if (!isLastStackExecute) {
-                            navigationState.navigateToDetail(NavigationKey.ExecuteSqlScreen)
-                        } else {
-                            navigationState.navigateBack()
-                        }
-                    },
-                    shape = IconButtonGroupSplitDefaults.InnerShape,
-                    content = { Icon(Icons.Rounded.Terminal, null) }
-                )
-                FilledTonalIconToggleButton(
-                    checked = false,
-                    onCheckedChange = {},
-                    shape = IconButtonGroupSplitDefaults.TrailingShape,
-                    content = { Icon(Icons.Rounded.DocumentScanner, null) }
+                FilledIconButton(
+                    onClick = { onAction(TableListAction.ShowUpsertTableDialog) },
+                    content = { Icon(Icons.Rounded.Add, null) }
                 )
             }
-            Spacer(
-                modifier = Modifier
-                    .weight(1f)
-            )
-            FilledIconButton(
-                onClick = { onAction(TableListAction.ShowUpsertTableDialog) },
-                content = { Icon(Icons.Rounded.Add, null) }
-            )
+            DirectionalAnimatedVisibility(
+                visible = state.isSearchVisible,
+                direction = VisibilityDirection.Bottom
+            ) {
+                SimpleTextFieldSearchBar(
+                    modifier = Modifier
+                        .padding(top = 5.dp)
+                        .fillMaxWidth(),
+                    placeholder = stringResource(Res.string.search),
+                    query = state.searchKey,
+                    onQueryChange = { onAction(TableListAction.SearchTextField(it)) }
+                )
+            }
         }
         LazyColumn(
             modifier = Modifier
@@ -169,8 +189,7 @@ private fun Content(
                         modifier = Modifier
                             .animateItem(),
                         icon = Icons.Rounded.Warning,
-                        title = stringResource(Res.string.empty),
-                        message = stringResource(Res.string.empty)
+                        title = stringResource(Res.string.empty)
                     )
                 }
                 return@LazyColumn

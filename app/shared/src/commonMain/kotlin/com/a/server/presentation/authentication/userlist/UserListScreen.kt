@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,13 +12,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -35,11 +38,12 @@ import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
 import aserver.app.shared.generated.resources.search
 import aserver.app.shared.generated.resources.users_delete_confirm
-import aserver.app.shared.generated.resources.users_empty
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
 import com.a.server.presentation.ui.DirectionalAnimatedVisibility
+import com.a.server.presentation.ui.IconButtonGroupSplit
+import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
@@ -86,33 +90,56 @@ private fun Content(
             .fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 15.dp, end = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 15.dp, end = 15.dp)
         ) {
-            SimpleTextFieldSearchBar(
+            Row(
                 modifier = Modifier
-                    .weight(1f),
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                placeholder = stringResource(Res.string.search),
-                query = state.searchKey,
-                onQueryChange = { onAction(UserListAction.Search(it)) }
-            )
-            DirectionalAnimatedVisibility(
-                visible = state.selectedAuthenticationId.isNotEmpty(),
-                direction = VisibilityDirection.End
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
+                IconButtonGroupSplit {
+                    FilledTonalIconToggleButton(
+                        checked = state.isSearchVisible,
+                        onCheckedChange = { onAction(UserListAction.SearchVisibility(it)) },
+                        shape = IconButtonGroupSplitDefaults.LeadingShape,
+                        content = { Icon(Icons.Rounded.Search, null) }
+                    )
+                    val isLastStackIsDocs = navigationState.backStack.last()::class == NavigationKey.AuthenticationDocs::class
+                    FilledTonalIconToggleButton(
+                        checked = isLastStackIsDocs,
+                        onCheckedChange = {
+                            if (!isLastStackIsDocs) {
+                                navigationState.navigateToDetail(NavigationKey.AuthenticationDocs)
+                            } else {
+                                navigationState.navigateBack()
+                            }
+                        },
+                        shape = IconButtonGroupSplitDefaults.TrailingShape,
+                        content = { Icon(Icons.Rounded.DocumentScanner, null) }
+                    )
+                }
+                Spacer(
                     modifier = Modifier
-                        .padding(start = 15.dp),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    onClick = { onAction(UserListAction.DeleteAlertDialog) },
-                    content = { Icon(Icons.Rounded.Delete, null) }
+                        .weight(1f)
+                )
+                FilledIconButton(
+                    onClick = {  },
+                    content = { Icon(Icons.Rounded.Add, null) }
+                )
+            }
+            DirectionalAnimatedVisibility(
+                visible = state.isSearchVisible,
+                direction = VisibilityDirection.Bottom
+            ) {
+                SimpleTextFieldSearchBar(
+                    modifier = Modifier
+                        .padding(top = 5.dp)
+                        .fillMaxWidth(),
+                    placeholder = stringResource(Res.string.search),
+                    query = state.searchQuery,
+                    onQueryChange = { onAction(UserListAction.SearchTextField(it)) }
                 )
             }
         }
@@ -150,8 +177,7 @@ private fun Content(
                         modifier = Modifier
                             .animateItem(),
                         icon = Icons.Rounded.Warning,
-                        title = stringResource(Res.string.empty),
-                        message = stringResource(Res.string.users_empty)
+                        title = stringResource(Res.string.empty)
                     )
                 }
                 return@LazyColumn
