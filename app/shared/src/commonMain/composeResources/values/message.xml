@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tunnel_not_started">Tunnel Not Started</string>
-
     <string name="users_empty">No user registered yet.</string>
     <string name="files_empty">No files.</string>
 

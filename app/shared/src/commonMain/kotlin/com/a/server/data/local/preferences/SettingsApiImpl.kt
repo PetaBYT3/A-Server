@@ -19,11 +19,13 @@ class SettingsApiImpl(
     private val observableSettings: ObservableSettings,
     private val directoryApi: DirectoryApi
 ): SettingsApi {
+
     private val settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     
     private companion object {
         const val SERVER_PORT = "server_port"
         const val SERVER_HOST = "server_host"
+        const val API_KEY = "api_key"
         const val STORAGE_PATH = "storage_path"
     }
 
@@ -53,6 +55,19 @@ class SettingsApiImpl(
         )
     }
 
+    override val apiKey: StateFlow<String> = observableSettings.getStringStateFlow(
+        coroutineScope = settingsScope,
+        key = API_KEY,
+        defaultValue = ""
+    )
+
+    override suspend fun setApiKey(apiKey: String) {
+        observableSettings.set(
+            key = API_KEY,
+            value = apiKey
+        )
+    }
+
     override val storagePath: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
         key = STORAGE_PATH,
@@ -65,4 +80,5 @@ class SettingsApiImpl(
             value = path
         )
     }
+
 }

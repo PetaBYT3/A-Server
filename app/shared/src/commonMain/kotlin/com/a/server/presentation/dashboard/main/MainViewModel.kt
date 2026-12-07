@@ -3,6 +3,7 @@ package com.a.server.presentation.dashboard.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.a.server.domain.repository.AuthenticationRepository
+import com.a.server.domain.repository.DatabaseRepository
 import com.a.server.domain.repository.ServerRepository
 import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
@@ -25,9 +26,11 @@ class MainViewModel(
     private val serverRepository: ServerRepository,
     private val tunnelRepository: TunnelRepository,
     private val authenticationRepository: AuthenticationRepository,
+    private val databaseRepository: DatabaseRepository,
     private val storageRepository: StorageRepository,
     private val screenEffect: ScreenEffect
 ): ViewModel() {
+
     private val _state = MutableStateFlow(MainState())
     val state = _state.asStateFlow()
 
@@ -36,6 +39,10 @@ class MainViewModel(
         getServerPort()
         getServerState()
         getTunnelState()
+        getApiKey()
+        getTotalUser()
+        getTotalTable()
+        getStorageState()
     }
 
     private fun getServerHost() {
@@ -78,6 +85,50 @@ class MainViewModel(
         }
     }
 
+    private fun getApiKey() {
+        viewModelScope.launch {
+            settingsRepository.apiKey.collect { apiKey ->
+                _state.update { currentState ->
+                    currentState.copy(apiKey = apiKey)
+                }
+            }
+        }
+    }
+
+    private fun getTotalUser() {
+        viewModelScope.launch {
+            authenticationRepository.getList().collect { either ->
+                either.onRight { authenticationModels ->
+                    _state.update { currentState ->
+                        currentState.copy(totalUser = authenticationModels.size)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getTotalTable() {
+        viewModelScope.launch {
+            databaseRepository.getTables().collect { either ->
+                either.onRight { tableWithFieldsModels ->
+                    _state.update { currentState ->
+                        currentState.copy(totalTable = tableWithFieldsModels.size)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getStorageState() {
+        viewModelScope.launch {
+            storageRepository.storageState.collect { storageModel ->
+                _state.update { currentState ->
+                    currentState.copy(storageState = storageModel)
+                }
+            }
+        }
+    }
+
     fun onAction(action: MainAction) {
         when (action) {
             is MainAction.Port -> {
@@ -103,8 +154,11 @@ class MainViewModel(
             MainAction.ToggleTunnel -> {
                 toggleTunnel()
             }
+            MainAction.GenerateApiKey -> {
+                generateApiKey()
+            }
             is MainAction.ChangeStorage -> {
-                changeStorage(platformFile = action.platformFile)
+                changeStorage(action.platformFile)
             }
         }
     }
@@ -164,6 +218,26 @@ class MainViewModel(
         }
     }
 
+    private fun generateApiKey() {
+        viewModelScope.launch {
+            settingsRepository.generateApiKey().onStart {
+                _state.update { currentState ->
+                    currentState.copy(isGenerateApiKeyLoading = true)
+                }
+            }.onCompletion {
+                _state.update { currentState ->
+                    currentState.copy(isGenerateApiKeyLoading = false)
+                }
+            }.collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
     private fun changeStorage(platformFile: PlatformFile) {
         viewModelScope.launch {
             settingsRepository.setStoragePath(
@@ -177,4 +251,5 @@ class MainViewModel(
             }
         }
     }
+
 }

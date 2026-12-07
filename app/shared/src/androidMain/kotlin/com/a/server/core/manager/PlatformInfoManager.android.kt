@@ -8,11 +8,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.StatFs
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
+import java.security.SecureRandom
 
 actual class SystemManager actual constructor(): KoinComponent {
+
     private val context by inject<Context>()
 
     actual fun getInfo(): String {
@@ -27,10 +30,28 @@ actual class SystemManager actual constructor(): KoinComponent {
     }
 
     actual fun getPathSize(path: String): Long {
-        return File(context.filesDir.absolutePath).totalSpace
+        val targetDir = File(path).takeIf { it.exists() } ?: context.filesDir
+        val dirToMeasure = if (targetDir.isDirectory) targetDir else targetDir.parentFile ?: context.filesDir
+        return StatFs(dirToMeasure.absolutePath).totalBytes
     }
 
     actual fun getFreeSize(): Long {
-        return File(context.filesDir.absolutePath).usableSpace
+        return StatFs(context.filesDir.absolutePath).availableBytes
     }
+
+    actual fun getTotalSize(): Long {
+        return StatFs(context.filesDir.absolutePath).totalBytes
+    }
+
+    actual fun generateSecureRandomBytes(count: Int): ByteArray {
+        val androidSecureRandom = SecureRandom()
+
+        require(count >= 0) { "Byte count must not be negative: $count" }
+        val bytes = ByteArray(count)
+        if (count > 0) {
+            androidSecureRandom.nextBytes(bytes)
+        }
+        return bytes
+    }
+
 }

@@ -1,6 +1,7 @@
 package com.a.server.data.repository
 
 import arrow.core.Either
+import com.a.server.core.manager.SystemManager
 import com.a.server.core.util.catchAndDispatch
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.mapper.toEntity
@@ -9,21 +10,47 @@ import com.a.server.data.mapper.toModel
 import com.a.server.data.mapper.toSortedFileModel
 import com.a.server.domain.model.storage.FileModel
 import com.a.server.domain.model.storage.FolderModel
+import com.a.server.domain.model.storage.StorageModel
 import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.jvm.javaio.copyTo
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
 import org.koin.core.annotation.Single
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 @Single
 class StorageRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val applicationDatabase: ApplicationDatabase
 ): StorageRepository {
+
+    override val storageState: Flow<StorageModel> = flow {
+        val systemManager = SystemManager()
+
+        while (currentCoroutineContext().isActive) {
+            val storagePath = settingsRepository.storagePath.first()
+            val totalSpace = systemManager.getTotalSize()
+            val freeSpace = systemManager.getFreeSize()
+            val usedSpace = totalSpace - freeSpace
+
+            val storageModel = StorageModel(
+                storagePath = storagePath,
+                totalSpace = totalSpace,
+                freeSpace = freeSpace,
+                usedSpace = usedSpace
+            )
+            emit(storageModel)
+
+            delay(5.seconds)
+        }
+    }
 
     override fun createFolder(folderName: String): Flow<Either<String, String>> {
         return flow {

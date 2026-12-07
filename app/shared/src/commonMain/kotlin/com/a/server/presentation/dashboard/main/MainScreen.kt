@@ -1,43 +1,45 @@
 package com.a.server.presentation.dashboard.main
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.window.core.layout.WindowWidthSizeClass
 import aserver.app.shared.generated.resources.Res
-import aserver.app.shared.generated.resources.api_key
 import aserver.app.shared.generated.resources.authentication
 import aserver.app.shared.generated.resources.database
 import aserver.app.shared.generated.resources.database_24px
+import aserver.app.shared.generated.resources.start_server
+import aserver.app.shared.generated.resources.start_tunnel
+import aserver.app.shared.generated.resources.stop_server
+import aserver.app.shared.generated.resources.stop_tunnel
 import aserver.app.shared.generated.resources.storage
-import com.a.server.core.util.toFormattedDate
+import aserver.app.shared.generated.resources.storage_path
+import aserver.app.shared.generated.resources.total_table
+import aserver.app.shared.generated.resources.total_user
+import aserver.app.shared.generated.resources.used_storage
+import com.a.server.core.util.toFormattedDuration
+import com.a.server.core.util.toReadableSize
+import com.a.server.presentation.dashboard.main.component.InfoCard
+import com.a.server.presentation.dashboard.main.component.InfoItem
 import com.a.server.presentation.dashboard.main.component.MainCard
-import com.a.server.presentation.dashboard.main.component.ServerCard
-import com.a.server.presentation.dashboard.main.component.TunnelCard
+import com.a.server.presentation.ui.ToggleButtonWithLoading
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,149 +61,142 @@ private fun Content(
     state: MainState,
     onAction: (MainAction) -> Unit
 ) {
-    val adaptiveInfo = currentWindowAdaptiveInfoV2().windowSizeClass
-    val windowSize = adaptiveInfo.windowWidthSizeClass
-    val isOnMobile = windowSize == WindowWidthSizeClass.COMPACT
-
-    if (isOnMobile) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .height(48.5.dp)
+                .padding(start = 15.dp, end = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Spacer(
+                modifier = Modifier
+                    .weight(1f)
+            )
+            val isServerRunning = state.serverState.isRunning
+            ToggleButtonWithLoading(
+                checked = isServerRunning,
+                onCheckedChange = { onAction(MainAction.ToggleServer) },
+                text = stringResource(
+                    resource = if (isServerRunning) Res.string.stop_server else Res.string.start_server
+                ),
+                isLoading = state.isServerLoading,
+            )
+            val isTunnelRunning = state.tunnelState.isRunning
+            ToggleButtonWithLoading(
+                checked = state.tunnelState.isRunning,
+                onCheckedChange = { onAction(MainAction.ToggleTunnel) },
+                text = stringResource(
+                    resource = if (isTunnelRunning) Res.string.stop_tunnel else Res.string.start_tunnel
+                ),
+                isLoading = state.isTunnelLoading,
+            )
+        }
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize(),
+                .weight(1f),
             contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            mainItem(
-                state = state,
-                onAction = onAction
-            )
-            secondaryItem(
-                state = state,
-                onAction = onAction
-            )
-        }
-    } else {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 15.dp, end = 15.dp),
-            horizontalArrangement = Arrangement.spacedBy(15.dp)
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(0.65f),
-                contentPadding = PaddingValues(bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(15.dp)
-            ) {
-                mainItem(
-                    state = state,
-                    onAction = onAction
+            item("serverInfo") {
+                InfoCard(
+                    uptime = state.serverState.uptime.toFormattedDuration(),
+                    isOnline = state.serverState.isRunning,
+                    localUrl = "http://${state.serverHost}:${state.serverPort}",
+                    remoteUrl = state.tunnelState.publicUrl,
+                    apiKey = state.apiKey,
+                    onGenerateApiKey = { onAction(MainAction.GenerateApiKey) },
+                    isGenerating = state.isGenerateApiKeyLoading
                 )
             }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(1f),
-                contentPadding = PaddingValues(bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(15.dp)
-            ) {
-                secondaryItem(
-                    state = state,
-                    onAction = onAction
+            item("authenticationCard") {
+                MainCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    icon = Icons.Rounded.Lock,
+                    title = stringResource(Res.string.authentication),
+                    content = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            InfoItem(
+                                title = stringResource(Res.string.total_user),
+                                content = state.totalUser.toString()
+                            )
+                        }
+                    },
+                    trailingContent = {}
                 )
             }
-        }
-    }
-}
+            item("databaseCard") {
+                MainCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    icon = vectorResource(Res.drawable.database_24px),
+                    title = stringResource(Res.string.database),
+                    content = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            InfoItem(
+                                title = stringResource(Res.string.total_table),
+                                content = state.totalTable.toString()
+                            )
+                        }
+                    },
+                    trailingContent = {}
+                )
+            }
+            item("storageCard") {
+                MainCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    icon = Icons.Rounded.Storage,
+                    title = stringResource(Res.string.storage),
+                    content = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            InfoItem(
+                                title = stringResource(Res.string.storage_path),
+                                content = state.storageState.storagePath
+                            )
+                            InfoItem(
+                                title = stringResource(Res.string.used_storage),
+                                content = buildString {
+                                    append(state.storageState.usedSpace.toReadableSize())
+                                    append(" / ")
+                                    append(state.storageState.totalSpace.toReadableSize())
+                                }
+                            )
+                            LinearWavyProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                progress = {
+                                    val totalSize = state.storageState.totalSpace
+                                    val usedSize = state.storageState.usedSpace
+                                    val clampedUsed = usedSize.coerceIn(0L, totalSize)
 
-private fun LazyListScope.mainItem(
-    state: MainState,
-    onAction: (MainAction) -> Unit
-) {
-    item("apiKeyTextField") {
-        TextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateItem(),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            value = "",
-            onValueChange = {},
-            leadingIcon = { Icon(Icons.Rounded.Key, null) },
-            label = { Text(text = stringResource(Res.string.api_key)) },
-            trailingIcon = {
-                IconButton(
-                    onClick = {},
-                    content = { Icon(Icons.Rounded.ContentCopy, null) }
+                                    if (usedSize <= 0L) {
+                                        0f
+                                    } else {
+                                        (clampedUsed.toDouble() / totalSize.toDouble()).toFloat().coerceIn(0f, 1f)
+                                    }
+                                }
+                            )
+                        }
+                    },
+                    trailingContent = {}
                 )
             }
-        )
-    }
-    item("serverCard") {
-        ServerCard(
-            modifier = Modifier
-                .animateItem(),
-            isOnline = state.serverState.isRunning,
-            uptime = state.serverState.uptime.toFormattedDate(),
-            host = state.serverHost,
-            onHostChange = { onAction(MainAction.Host(it)) },
-            port = state.serverPort,
-            onPortChange = { onAction(MainAction.Port(it)) },
-            onToggleClick = { onAction(MainAction.ToggleServer) },
-            isLoading = state.isServerLoading
-        )
-    }
-    item("tunnelCard") {
-        TunnelCard(
-            modifier = Modifier
-                .animateItem(),
-            isOnline = state.tunnelState.isRunning,
-            uptime = state.tunnelState.uptime.toFormattedDate(),
-            baseUrl = state.tunnelState.publicUrl ?: "",
-            onToggleClick = { onAction(MainAction.ToggleTunnel) },
-            isLoading = state.isTunnelLoading
-        )
-    }
-}
-
-private fun LazyListScope.secondaryItem(
-    state: MainState,
-    onAction: (MainAction) -> Unit
-) {
-    item("authenticationCard") {
-        MainCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateItem(),
-            icon = Icons.Rounded.Lock,
-            title = stringResource(Res.string.authentication),
-            content = {},
-            trailingContent = {}
-        )
-    }
-    item("databaseCard") {
-        MainCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateItem(),
-            icon = vectorResource(Res.drawable.database_24px),
-            title = stringResource(Res.string.database),
-            content = {},
-            trailingContent = {}
-        )
-    }
-    item("storageCard") {
-        MainCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateItem(),
-            icon = Icons.Rounded.Storage,
-            title = stringResource(Res.string.storage),
-            content = {},
-            trailingContent = {}
-        )
+        }
     }
 }
 

@@ -6,5 +6,8 @@ expect class SystemManager() {
     fun getInfo(): String
     fun copyText(text: String)
     fun getPathSize(path: String): Long
+    fun getTotalSize(): Long
     fun getFreeSize(): Long
+
+    fun generateSecureRandomBytes(count: Int): ByteArray
 }

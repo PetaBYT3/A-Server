@@ -9,6 +9,9 @@ interface SettingsApi {
     val serverHost: StateFlow<String>
     suspend fun setServerHost(host: String)
 
+    val apiKey: StateFlow<String>
+    suspend fun setApiKey(apiKey: String)
+
     val storagePath: StateFlow<String>
     suspend fun setStoragePath(path: String)
 }

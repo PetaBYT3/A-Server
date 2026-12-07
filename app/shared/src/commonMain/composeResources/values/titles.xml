@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="api_key">API KEY</string>
+    <string name="start_server">Start Server</string>
+    <string name="stop_server">Stop Server</string>
+    <string name="start_tunnel">Start Tunnel</string>
+    <string name="stop_tunnel">Stop Tunnel</string>
+
+    <string name="info">Info</string>
     <string name="dashboard">Dashboard</string>
-    <string name="authentication">Auth</string>
+    <string name="authentication">Authentication</string>
     <string name="database">Database</string>
     <string name="storage">Storage</string>
+
+    <string name="local_base_url">Local Base URL</string>
+    <string name="server_not_started">Server Not Started</string>
+    <string name="remote_base_url">Remote Base URL</string>
+    <string name="tunnel_not_started">Tunnel Not Started</string>
+    <string name="api_key">API Key</string>
+
+    <string name="total_user">Total User</string>
+    <string name="total_table">Total Table</string>
+    <string name="storage_path">Storage Path</string>
+    <string name="used_storage">Used Storage</string>
 
     <string name="server_engine">Ktor Server</string>
     <string name="port">Port</string>
