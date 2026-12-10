@@ -8,8 +8,12 @@ import com.a.server.data.local.server.ServerEngineApi
 import com.a.server.data.local.server.controller.AuthenticationController
 import com.a.server.data.local.server.controller.DatabaseController
 import com.a.server.data.local.server.controller.StorageController
+import com.a.server.data.local.server.plugin.apiKeyPlugin
+import com.a.server.data.local.server.plugin.jwtAuthPlugin
 import com.a.server.domain.model.server.ServerModel
+import com.a.server.domain.repository.AuthenticationRepository
 import com.a.server.domain.repository.ServerRepository
+import io.ktor.server.application.install
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
@@ -38,7 +42,8 @@ class ServerRepositoryImpl(
     private val serverEngineApi: ServerEngineApi,
     private val authenticationController: AuthenticationController,
     private val databaseController: DatabaseController,
-    private val storageController: StorageController
+    private val storageController: StorageController,
+    private val authenticationRepository: AuthenticationRepository
 ): ServerRepository {
 
     private companion object {
@@ -65,6 +70,14 @@ class ServerRepositoryImpl(
                     host = settingsApi.serverHost.first(),
                     port = settingsApi.serverPort.first()
                 ) {
+                    install(apiKeyPlugin) {
+                        expectedKeyProvider = { settingsApi.apiKey.first() }
+                    }
+
+                    install(jwtAuthPlugin) {
+                        verifierProvider = { authenticationRepository.getVerifier() }
+                    }
+
                     routing {
                         get("/") {
                             val platformInfo = SystemManager().getInfo()

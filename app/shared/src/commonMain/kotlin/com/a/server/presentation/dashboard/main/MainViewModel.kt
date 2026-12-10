@@ -40,7 +40,7 @@ class MainViewModel(
         getServerState()
         getTunnelState()
         getApiKey()
-        getTotalUser()
+        getAuthJwt()
         getTotalTable()
         getStorageState()
     }
@@ -95,12 +95,12 @@ class MainViewModel(
         }
     }
 
-    private fun getTotalUser() {
+    private fun getAuthJwt() {
         viewModelScope.launch {
-            authenticationRepository.getList().collect { either ->
-                either.onRight { authenticationModels ->
+            authenticationRepository.getJwtConfiguration().collect { either ->
+                either.onRight { authJwt ->
                     _state.update { currentState ->
-                        currentState.copy(totalUser = authenticationModels.size)
+                        currentState.copy(authJwt = authJwt)
                     }
                 }
             }
@@ -131,25 +131,32 @@ class MainViewModel(
 
     fun onAction(action: MainAction) {
         when (action) {
-            is MainAction.Port -> {
+            MainAction.ToggleServer -> {
+                toggleServer()
+            }
+            MainAction.ShowAndDismissServerSettingsDialog -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        isServerSettingsDialogVisible = !currentState.isServerSettingsDialogVisible
+                    )
+                }
+            }
+            is MainAction.PortTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
                         serverPort = action.newPort
                     )
                 }
             }
-            is MainAction.Host -> {
+            is MainAction.HostTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
                         serverHost = action.newHost
                     )
                 }
             }
-            MainAction.SaveConfiguration -> {
-                saveConfiguration()
-            }
-            MainAction.ToggleServer -> {
-                toggleServer()
+            MainAction.SaveServerConfiguration -> {
+                saveServerConfiguration()
             }
             MainAction.ToggleTunnel -> {
                 toggleTunnel()
@@ -159,21 +166,6 @@ class MainViewModel(
             }
             is MainAction.ChangeStorage -> {
                 changeStorage(action.platformFile)
-            }
-        }
-    }
-
-    private fun saveConfiguration() {
-        viewModelScope.launch {
-            settingsRepository.setServerPortAndHost(
-                port = _state.value.serverPort.toInt(),
-                host = _state.value.serverHost
-            ).collect { either ->
-                either.onRight { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }.onLeft { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }
             }
         }
     }
@@ -189,6 +181,21 @@ class MainViewModel(
                     currentState.copy(isServerLoading = false)
                 }
             }.collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
+    private fun saveServerConfiguration() {
+        viewModelScope.launch {
+            settingsRepository.setServerPortAndHost(
+                port = _state.value.serverPort.toInt(),
+                host = _state.value.serverHost
+            ).collect { either ->
                 either.onRight { message ->
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
                 }.onLeft { message ->

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,9 +42,11 @@ fun InfoCard(
     uptime: String,
     isOnline: Boolean,
     localUrl: String,
+    onServerSettingsClick: () -> Unit,
     remoteUrl: String?,
     apiKey: String,
     onGenerateApiKey: () -> Unit,
+    onCopyApiKey: () -> Unit,
     isGenerating: Boolean
 ) {
     Card(
@@ -99,7 +102,7 @@ fun InfoCard(
                 }
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -116,12 +119,17 @@ fun InfoCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
-                            text = localUrl.ifBlank { stringResource(Res.string.server_not_started) },
+                            text = if (isOnline) localUrl else stringResource(Res.string.server_not_started),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    IconButton(
+                        onClick = onServerSettingsClick,
+                        content = { Icon(Icons.Rounded.Settings, null) },
+                        enabled = !isOnline
+                    )
                     IconButton(
                         onClick = {},
                         content = { Icon(Icons.Rounded.ContentCopy, null) }
@@ -180,7 +188,7 @@ fun InfoCard(
                         enabled = !isGenerating
                     )
                     IconButton(
-                        onClick = {},
+                        onClick = onCopyApiKey,
                         content = { Icon(Icons.Rounded.ContentCopy, null) }
                     )
                 }
@@ -199,6 +207,8 @@ private fun Preview() {
         uptime = "",
         isOnline = true,
         onGenerateApiKey = {},
-        isGenerating = false
+        isGenerating = false,
+        onServerSettingsClick = {},
+        onCopyApiKey = {}
     )
 }

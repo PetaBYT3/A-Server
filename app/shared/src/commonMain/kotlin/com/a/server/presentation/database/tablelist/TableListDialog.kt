@@ -1,13 +1,12 @@
 package com.a.server.presentation.database.tablelist
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -95,8 +94,6 @@ fun TableListDialog(
     }
 
     SimpleAlertDialog(
-        modifier = Modifier
-            .fillMaxHeight(),
         visible = state.isUpsertTableDialogVisible,
         icon = Icons.Rounded.Add,
         title = stringResource(Res.string.add_table),
@@ -109,14 +106,13 @@ fun TableListDialog(
         }
     ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             item("tableName") {
                 TextField(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize()
                         .animateItem(),
                     value = state.tableToUpsert.table.name,
                     onValueChange = {

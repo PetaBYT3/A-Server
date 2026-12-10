@@ -16,15 +16,20 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
+import aserver.app.shared.generated.resources.audience
 import aserver.app.shared.generated.resources.authentication
 import aserver.app.shared.generated.resources.database
 import aserver.app.shared.generated.resources.database_24px
+import aserver.app.shared.generated.resources.issuer
+import aserver.app.shared.generated.resources.not_available
+import aserver.app.shared.generated.resources.secret
 import aserver.app.shared.generated.resources.start_server
 import aserver.app.shared.generated.resources.start_tunnel
 import aserver.app.shared.generated.resources.stop_server
@@ -32,8 +37,8 @@ import aserver.app.shared.generated.resources.stop_tunnel
 import aserver.app.shared.generated.resources.storage
 import aserver.app.shared.generated.resources.storage_path
 import aserver.app.shared.generated.resources.total_table
-import aserver.app.shared.generated.resources.total_user
 import aserver.app.shared.generated.resources.used_storage
+import com.a.server.core.manager.SystemManager
 import com.a.server.core.util.toFormattedDuration
 import com.a.server.core.util.toReadableSize
 import com.a.server.presentation.dashboard.main.component.InfoCard
@@ -49,10 +54,16 @@ fun DashboardMainScreen(
     viewModel: MainViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onAction = viewModel::onAction
 
     Content(
         state = state,
-        onAction = viewModel::onAction
+        onAction = onAction
+    )
+
+    MainDialog(
+        state = state,
+        onAction = onAction
     )
 }
 
@@ -61,6 +72,8 @@ private fun Content(
     state: MainState,
     onAction: (MainAction) -> Unit
 ) {
+    val systemManager = remember { SystemManager() }
+
     Column(
         modifier = Modifier
             .fillMaxSize(),
@@ -106,10 +119,12 @@ private fun Content(
                 InfoCard(
                     uptime = state.serverState.uptime.toFormattedDuration(),
                     isOnline = state.serverState.isRunning,
-                    localUrl = "http://${state.serverHost}:${state.serverPort}",
                     remoteUrl = state.tunnelState.publicUrl,
+                    onServerSettingsClick = { onAction(MainAction.ShowAndDismissServerSettingsDialog) },
+                    localUrl = "http://${state.serverHost}:${state.serverPort}",
                     apiKey = state.apiKey,
                     onGenerateApiKey = { onAction(MainAction.GenerateApiKey) },
+                    onCopyApiKey = { systemManager.copyText(state.apiKey) },
                     isGenerating = state.isGenerateApiKeyLoading
                 )
             }
@@ -125,8 +140,16 @@ private fun Content(
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             InfoItem(
-                                title = stringResource(Res.string.total_user),
-                                content = state.totalUser.toString()
+                                title = stringResource(Res.string.secret),
+                                content = state.authJwt.secret.ifBlank { stringResource(Res.string.not_available) }
+                            )
+                            InfoItem(
+                                title = stringResource(Res.string.issuer),
+                                content = state.authJwt.issuer.ifBlank { stringResource(Res.string.not_available) }
+                            )
+                            InfoItem(
+                                title = stringResource(Res.string.audience),
+                                content = state.authJwt.audience.ifBlank { stringResource(Res.string.not_available) }
                             )
                         }
                     },
@@ -162,7 +185,7 @@ private fun Content(
                     title = stringResource(Res.string.storage),
                     content = {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             InfoItem(
                                 title = stringResource(Res.string.storage_path),

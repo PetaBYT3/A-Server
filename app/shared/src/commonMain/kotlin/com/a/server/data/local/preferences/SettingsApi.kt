@@ -12,6 +12,15 @@ interface SettingsApi {
     val apiKey: StateFlow<String>
     suspend fun setApiKey(apiKey: String)
 
+    val jwtSecret: StateFlow<String>
+    suspend fun setJwtSecret(secret: String)
+
+    val jwtIssuer: StateFlow<String>
+    suspend fun setJwtIssuer(issuer: String)
+
+    val jwtAudience: StateFlow<String>
+    suspend fun setJwtAudience(audience: String)
+
     val storagePath: StateFlow<String>
     suspend fun setStoragePath(path: String)
 }

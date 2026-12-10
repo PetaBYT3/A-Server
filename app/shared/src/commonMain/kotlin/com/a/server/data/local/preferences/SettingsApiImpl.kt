@@ -26,6 +26,9 @@ class SettingsApiImpl(
         const val SERVER_PORT = "server_port"
         const val SERVER_HOST = "server_host"
         const val API_KEY = "api_key"
+        const val JWT_SECRET = "jwt_secret"
+        const val JWT_ISSUER = "jwt_issuer"
+        const val JWT_AUDIENCE = "jwt_audience"
         const val STORAGE_PATH = "storage_path"
     }
 
@@ -65,6 +68,45 @@ class SettingsApiImpl(
         observableSettings.set(
             key = API_KEY,
             value = apiKey
+        )
+    }
+
+    override val jwtSecret: StateFlow<String> = observableSettings.getStringStateFlow(
+        coroutineScope = settingsScope,
+        key = JWT_SECRET,
+        defaultValue = "",
+    )
+
+    override suspend fun setJwtSecret(secret: String) {
+        observableSettings.set(
+            key = JWT_SECRET,
+            value = secret
+        )
+    }
+
+    override val jwtIssuer: StateFlow<String> = observableSettings.getStringStateFlow(
+        coroutineScope = settingsScope,
+        key = JWT_ISSUER,
+        defaultValue = ""
+    )
+
+    override suspend fun setJwtIssuer(issuer: String) {
+        observableSettings.set(
+            key = JWT_ISSUER,
+            value = issuer
+        )
+    }
+
+    override val jwtAudience: StateFlow<String> = observableSettings.getStringStateFlow(
+        coroutineScope = settingsScope,
+        key = JWT_AUDIENCE,
+        defaultValue = ""
+    )
+
+    override suspend fun setJwtAudience(audience: String) {
+        observableSettings.set(
+            key = JWT_AUDIENCE,
+            value = audience
         )
     }
 
