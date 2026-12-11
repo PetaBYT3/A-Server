@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 data class AuthResponse(
     val success: Boolean,
     val message: String,
-    val token: String
+    val sessionToken: String
 )

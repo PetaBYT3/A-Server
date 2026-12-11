@@ -17,7 +17,7 @@ import ulid.ULID
         )
     ]
 )
-data class RefreshTokenEntity(
+data class SessionTokenEntity(
     @PrimaryKey
     val id: String = ULID.randomULID(),
     val userId: String,

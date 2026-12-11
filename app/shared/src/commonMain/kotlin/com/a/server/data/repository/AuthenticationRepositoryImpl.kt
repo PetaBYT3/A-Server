@@ -3,24 +3,23 @@ package com.a.server.data.repository
 import arrow.core.Either
 import at.favre.lib.crypto.bcrypt.BCrypt
 import com.a.server.core.util.catchAndDispatch
+import com.a.server.data.local.jwt.JwtApiImpl
 import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.room.authentication.AuthenticationEntity
+import com.a.server.data.local.room.token.SessionTokenEntity
 import com.a.server.data.mapper.toModel
 import com.a.server.domain.model.authentication.AuthJwt
 import com.a.server.domain.model.authentication.AuthResult
 import com.a.server.domain.model.authentication.AuthenticationModel
+import com.a.server.domain.model.authentication.TokenType
 import com.a.server.domain.repository.AuthenticationRepository
-import com.auth0.jwt.JWT
-import com.auth0.jwt.JWTVerifier
-import com.auth0.jwt.algorithms.Algorithm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import org.koin.core.annotation.Single
 import ulid.ULID
-import java.util.Date
 import kotlin.time.Clock
 
 @Single
@@ -94,6 +93,18 @@ class AuthenticationRepositoryImpl(
         }.catchAndDispatch()
     }
 
+    private suspend fun getJwtApi(): JwtApiImpl {
+        val secret = settingsApi.jwtSecret.first()
+        val issuer = settingsApi.jwtIssuer.first()
+        val audience = settingsApi.jwtAudience.first()
+
+        return JwtApiImpl(
+            secret = secret,
+            issuer = issuer,
+            audience = audience
+        )
+    }
+
     override fun signIn(
         email: String,
         password: String
@@ -108,15 +119,30 @@ class AuthenticationRepositoryImpl(
                 return@flow
             }
 
+            val userId = currentAuth.id
             val passwordVerifier = BCrypt.verifyer().verify(
                 password.toCharArray(),
                 currentAuth.password
             )
 
             if (passwordVerifier.verified) {
+                val jwtApi = getJwtApi()
+                val sessionToken = jwtApi.generateToken(userId, TokenType.SESSION)
+
+                applicationDatabase.sessionTokenDao.upsertRefreshTokens(
+                    refreshTokenEntities = listOf(
+                        SessionTokenEntity(
+                            userId = userId,
+                            tokenHash = sessionToken,
+                            expiresAt = TokenType.SESSION.duration,
+                            createAt = Clock.System.now().toEpochMilliseconds()
+                        )
+                    )
+                )
+
                 val authResult = AuthResult(
                     message = "Sign in success",
-                    token = generateToken(currentAuth.id)
+                    token = sessionToken
                 )
                 emit(Either.Right(authResult))
             } else {
@@ -150,9 +176,23 @@ class AuthenticationRepositoryImpl(
                 )
             )
 
+            val jwtApi = getJwtApi()
+            val sessionToken = jwtApi.generateToken(userId, TokenType.SESSION)
+
+            applicationDatabase.sessionTokenDao.upsertRefreshTokens(
+                refreshTokenEntities = listOf(
+                    SessionTokenEntity(
+                        userId = userId,
+                        tokenHash = sessionToken,
+                        expiresAt = TokenType.SESSION.duration,
+                        createAt = Clock.System.now().toEpochMilliseconds()
+                    )
+                )
+            )
+
             val result = AuthResult(
                 message = "Sign up success",
-                token = generateToken(userId)
+                token = sessionToken
             )
             emit(Either.Right(result))
         }.catchAndDispatch()
@@ -189,36 +229,6 @@ class AuthenticationRepositoryImpl(
                 emit(Either.Left("Email or password incorrect"))
             }
         }.catchAndDispatch()
-    }
-
-    private fun algorithm(secret: String): Algorithm {
-        return Algorithm.HMAC256(secret)
-    }
-
-    override suspend fun getVerifier(): JWTVerifier {
-        val secret = settingsApi.jwtSecret.first()
-        val issuer = settingsApi.jwtIssuer.first()
-        val audience = settingsApi.jwtAudience.first()
-
-        return JWT
-            .require(algorithm(secret))
-            .withIssuer(issuer)
-            .withAudience(audience)
-            .build()
-    }
-
-    override suspend fun generateToken(userId: String): String {
-        val secret = settingsApi.jwtSecret.first()
-        val issuer = settingsApi.jwtIssuer.first()
-        val audience = settingsApi.jwtAudience.first()
-        val now = Clock.System.now().toEpochMilliseconds()
-
-        return JWT.create()
-            .withIssuer(issuer)
-            .withAudience(audience)
-            .withClaim("userId", userId)
-            .withExpiresAt(Date(now + 0L))
-            .sign(algorithm(secret))
     }
 
 }

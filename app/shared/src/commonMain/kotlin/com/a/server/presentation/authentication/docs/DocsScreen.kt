@@ -4,21 +4,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import aserver.app.shared.generated.resources.Res
+import aserver.app.shared.generated.resources.body
+import aserver.app.shared.generated.resources.header
+import aserver.app.shared.generated.resources.request
+import aserver.app.shared.generated.resources.response
 import com.a.server.core.util.toPrettyJson
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.authentication.docs.component.Request
 import com.a.server.presentation.authentication.docs.component.Response
+import com.a.server.presentation.ui.DocsItem
+import com.a.server.presentation.ui.appSegmentedListItemColors
+import com.a.server.presentation.ui.appSegmentedListItemShape
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -29,71 +38,133 @@ fun AuthenticationDocsScreen(
 }
 
 @Composable
-private fun Content(
-
-) {
+private fun Content() {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize(),
         contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        item("signInRequest") {
-            Text(
-                modifier = Modifier
-                    .animateItem(),
-                text = ""
-            )
-        }
-        item("signInRequestData") {
-            Card(
-                modifier = Modifier
-                    .animateItem(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                )
+        item("signIn") {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
-                Column(
-                    modifier = Modifier
-                        .padding(15.dp)
-                        .fillMaxWidth()
-                ) {
-                    Text(
-                        text = Request(
-                            email = "string",
-                            password = "string"
-                        ).toPrettyJson()
-                    )
-                }
+                SegmentedListItem(
+                    colors = appSegmentedListItemColors(),
+                    shapes = appSegmentedListItemShape(0, 2),
+                    content = { Text(text = "/authenctication/signin") },
+                    trailingContent = {
+                        Badge(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            content = { Text(text = "POST") }
+                        )
+                    }
+                )
+                SegmentedListItem(
+                    colors = appSegmentedListItemColors(),
+                    shapes = appSegmentedListItemShape(2, 2),
+                    content = { Text(text = stringResource(Res.string.request)) },
+                    supportingContent = {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            DocsItem(
+                                title = stringResource(Res.string.header),
+                                content = "API-Key: <API_KEY>"
+                            )
+                            DocsItem(
+                                title = stringResource(Res.string.body),
+                                content = Request(
+                                    email = "string",
+                                    password = "string"
+                                ).toPrettyJson()
+                            )
+                        }
+                    }
+                )
+                SegmentedListItem(
+                    colors = appSegmentedListItemColors(),
+                    shapes = appSegmentedListItemShape(1, 2),
+                    content = { Text(text = stringResource(Res.string.response)) },
+                    supportingContent = {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = 10.dp),
+                        ) {
+                            DocsItem(
+                                title = stringResource(Res.string.body),
+                                content = Response(
+                                    success = "boolean",
+                                    message = "string"
+                                ).toPrettyJson()
+                            )
+                        }
+                    }
+                )
             }
         }
-        item("signUpResponse") {
-            Text(
-                modifier = Modifier
-                    .animateItem(),
-                text = ""
-            )
-        }
-        item("signUpResponseData") {
-            Card(
-                modifier = Modifier
-                    .animateItem(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                )
+        item("signUp") {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
-                Column(
-                    modifier = Modifier
-                        .padding(15.dp)
-                        .fillMaxWidth()
-                ) {
-                    Text(
-                        text = Response(
-                            success = "boolean",
-                            message = "string"
-                        ).toPrettyJson()
-                    )
-                }
+                SegmentedListItem(
+                    colors = appSegmentedListItemColors(),
+                    shapes = appSegmentedListItemShape(0, 2),
+                    content = { Text(text = "/authenctication/signup") },
+                    trailingContent = {
+                        Badge(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            content = { Text(text = "POST") }
+                        )
+                    }
+                )
+                SegmentedListItem(
+                    colors = appSegmentedListItemColors(),
+                    shapes = appSegmentedListItemShape(2, 2),
+                    content = { Text(text = stringResource(Res.string.request)) },
+                    supportingContent = {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            DocsItem(
+                                title = stringResource(Res.string.header),
+                                content = "API-Key: <API_KEY>"
+                            )
+                            DocsItem(
+                                title = stringResource(Res.string.body),
+                                content = Request(
+                                    email = "string",
+                                    password = "string"
+                                ).toPrettyJson()
+                            )
+                        }
+                    }
+                )
+                SegmentedListItem(
+                    colors = appSegmentedListItemColors(),
+                    shapes = appSegmentedListItemShape(1, 2),
+                    content = { Text(text = stringResource(Res.string.response)) },
+                    supportingContent = {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = 10.dp),
+                        ) {
+                            DocsItem(
+                                title = stringResource(Res.string.body),
+                                content = Response(
+                                    success = "boolean",
+                                    message = "string"
+                                ).toPrettyJson()
+                            )
+                        }
+                    }
+                )
             }
         }
     }

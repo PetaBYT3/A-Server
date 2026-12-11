@@ -32,6 +32,9 @@ sealed interface NavigationKey: NavKey {
     data object SchemaScreen: NavigationKey
 
     @Serializable
+    data object DatabaseDocumentationScreen: NavigationKey
+
+    @Serializable
     data object ExecuteSqlScreen: NavigationKey
 
 

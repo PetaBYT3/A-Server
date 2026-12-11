@@ -111,7 +111,7 @@ private fun Content(
                         checked = isLastStackIsDocs,
                         onCheckedChange = {
                             if (!isLastStackIsDocs) {
-                                navigationState.navigateToDetail(NavigationKey.AuthenticationDocs)
+                                navigationState.navigateTo(NavigationKey.AuthenticationDocs)
                             } else {
                                 navigationState.navigateBack()
                             }

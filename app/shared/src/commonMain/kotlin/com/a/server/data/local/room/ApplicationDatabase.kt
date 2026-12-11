@@ -11,13 +11,13 @@ import com.a.server.data.local.room.storage.FolderDao
 import com.a.server.data.local.room.storage.FolderEntity
 import com.a.server.data.local.room.table.TableDao
 import com.a.server.data.local.room.table.TableEntity
-import com.a.server.data.local.room.token.RefreshTokenDao
-import com.a.server.data.local.room.token.RefreshTokenEntity
+import com.a.server.data.local.room.token.SessionTokenDao
+import com.a.server.data.local.room.token.SessionTokenEntity
 
 @Database(
     entities = [
         AuthenticationEntity::class,
-        RefreshTokenEntity::class,
+        SessionTokenEntity::class,
         TableEntity::class,
         FieldEntity::class,
         FolderEntity::class
@@ -33,7 +33,7 @@ import com.a.server.data.local.room.token.RefreshTokenEntity
 abstract class ApplicationDatabase: RoomDatabase() {
 
     abstract val authenticationDao: AuthenticationDao
-    abstract val refreshTokenDao: RefreshTokenDao
+    abstract val sessionTokenDao: SessionTokenDao
     abstract val tableDao: TableDao
     abstract val fieldDao: FieldDao
     abstract val folderDao: FolderDao

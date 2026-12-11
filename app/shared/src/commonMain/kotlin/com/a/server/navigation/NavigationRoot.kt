@@ -43,6 +43,7 @@ import com.a.server.presentation.authentication.docs.AuthenticationDocsScreen
 import com.a.server.presentation.authentication.userdetail.AuthenticationDetailScreen
 import com.a.server.presentation.authentication.userlist.AuthenticationListScreen
 import com.a.server.presentation.dashboard.main.DashboardMainScreen
+import com.a.server.presentation.database.docs.DatabaseDocumentationScreen
 import com.a.server.presentation.database.executesql.DatabaseExecuteSqlScreen
 import com.a.server.presentation.database.scheme.DatabaseSchemeScreen
 import com.a.server.presentation.database.tabledetail.TableDetailScreen
@@ -165,7 +166,6 @@ fun NavigationRoot(
                                 content = { AuthenticationDetailScreen(it.authId) }
                             )
                             entry<NavigationKey.AuthenticationDocs>(
-                                metadata = ListDetailScene.detailPane(),
                                 content = { AuthenticationDocsScreen() }
                             )
 
@@ -186,6 +186,9 @@ fun NavigationRoot(
                             )
                             entry<NavigationKey.SchemaScreen>(
                                 content = { DatabaseSchemeScreen() }
+                            )
+                            entry<NavigationKey.DatabaseDocumentationScreen>(
+                                content = { DatabaseDocumentationScreen() }
                             )
                             entry<NavigationKey.ExecuteSqlScreen>(
                                 metadata = ListDetailScene.detailPane(),

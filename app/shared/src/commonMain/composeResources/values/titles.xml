@@ -71,4 +71,9 @@
     <string name="not_available">N/A</string>
 
     <string name="documentation">Documentation</string>
+    <string name="header">Header</string>
+    <string name="body">Body</string>
+    <string name="request">Request</string>
+    <string name="response">Response</string>
+    <string name="note">Note</string>
 </resources>

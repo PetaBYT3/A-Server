@@ -4,7 +4,6 @@ import arrow.core.Either
 import com.a.server.domain.model.authentication.AuthJwt
 import com.a.server.domain.model.authentication.AuthResult
 import com.a.server.domain.model.authentication.AuthenticationModel
-import com.auth0.jwt.JWTVerifier
 import kotlinx.coroutines.flow.Flow
 
 interface AuthenticationRepository {
@@ -19,8 +18,5 @@ interface AuthenticationRepository {
     fun signIn(email: String, password: String): Flow<Either<String, AuthResult>>
     fun signUp(email: String, password: String): Flow<Either<String, AuthResult>>
     fun changePassword(email: String, oldPassword: String, newPassword: String): Flow<Either<String, String>>
-
-    suspend fun getVerifier(): JWTVerifier
-    suspend fun generateToken(userId: String): String
 
 }

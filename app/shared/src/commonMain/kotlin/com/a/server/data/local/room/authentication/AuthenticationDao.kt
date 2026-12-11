@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AuthenticationDao {
+
     @Query("SELECT * FROM authentication")
     fun getList(): Flow<List<AuthenticationEntity>>
 
@@ -24,4 +25,5 @@ interface AuthenticationDao {
 
     @Query("DELETE FROM authentication WHERE id IN (:ids)")
     suspend fun delete(ids: Set<String>)
+
 }

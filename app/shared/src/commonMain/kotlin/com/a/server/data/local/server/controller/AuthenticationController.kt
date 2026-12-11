@@ -35,7 +35,7 @@ class AuthenticationController(
                             message = AuthResponse(
                                 success = true,
                                 message = authResult.message,
-                                token = authResult.token
+                                sessionToken = authResult.token
                             )
                         )
                     }.onLeft { message ->
@@ -44,7 +44,7 @@ class AuthenticationController(
                             message = AuthResponse(
                                 success = false,
                                 message = message,
-                                token = ""
+                                sessionToken = ""
                             )
                         )
                     }
@@ -62,7 +62,7 @@ class AuthenticationController(
                             message = AuthResponse(
                                 success = true,
                                 message = authResult.message,
-                                token = authResult.token
+                                sessionToken = authResult.token
                             )
                         )
                     }.onLeft { message ->
@@ -71,7 +71,7 @@ class AuthenticationController(
                             message = AuthResponse(
                                 success = false,
                                 message = message,
-                                token = ""
+                                sessionToken = ""
                             )
                         )
                     }

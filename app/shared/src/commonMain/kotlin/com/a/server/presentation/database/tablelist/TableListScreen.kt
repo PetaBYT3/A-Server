@@ -128,7 +128,7 @@ private fun Content(
                     )
                     FilledTonalIconToggleButton(
                         checked = false,
-                        onCheckedChange = {},
+                        onCheckedChange = { navigationState.navigateTo(NavigationKey.DatabaseDocumentationScreen) },
                         shape = IconButtonGroupSplitDefaults.TrailingShape,
                         content = { Icon(Icons.Rounded.DocumentScanner, null) }
                     )
