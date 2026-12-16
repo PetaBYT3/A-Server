@@ -72,8 +72,16 @@
 
     <string name="documentation">Documentation</string>
     <string name="header">Header</string>
+    <string name="x_api_key">X-API-Key: &lt;Your Key&gt;</string>
+    <string name="authorization">Authorization: Bearer &lt;User Token&gt;</string>
     <string name="body">Body</string>
     <string name="request">Request</string>
     <string name="response">Response</string>
     <string name="note">Note</string>
+
+    <string name="method_get">GET</string>
+    <string name="method_post">POST</string>
+
+    <string name="relation_true">withRelation: true</string>
+    <string name="relation_false">withRelation: false</string>
 </resources>

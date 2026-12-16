@@ -28,7 +28,7 @@ class UserDetailViewModel(
 
     fun getAuthentication() {
         viewModelScope.launch {
-            authenticationRepository.getSingle(
+            authenticationRepository.getUser(
                 authenticationId = authId
             ).collect { either ->
                 either.onRight { authenticationModel ->
@@ -65,7 +65,7 @@ class UserDetailViewModel(
 
     private fun deleteAuthentication() {
         viewModelScope.launch {
-            authenticationRepository.delete(
+            authenticationRepository.deleteUsers(
                 ids = setOf(authId)
             ).collect { either ->
                 either.onRight { message ->

@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -141,19 +144,24 @@ private fun Content(
                         ) {
                             InfoItem(
                                 title = stringResource(Res.string.secret),
-                                content = state.authJwt.secret.ifBlank { stringResource(Res.string.not_available) }
+                                content = state.jwtConfigurationModel.secret.ifBlank { stringResource(Res.string.not_available) }
                             )
                             InfoItem(
                                 title = stringResource(Res.string.issuer),
-                                content = state.authJwt.issuer.ifBlank { stringResource(Res.string.not_available) }
+                                content = state.jwtConfigurationModel.issuer.ifBlank { stringResource(Res.string.not_available) }
                             )
                             InfoItem(
                                 title = stringResource(Res.string.audience),
-                                content = state.authJwt.audience.ifBlank { stringResource(Res.string.not_available) }
+                                content = state.jwtConfigurationModel.audience.ifBlank { stringResource(Res.string.not_available) }
                             )
                         }
                     },
-                    trailingContent = {}
+                    trailingContent = {
+                        IconButton(
+                            onClick = { onAction(MainAction.ShowAndDismissJwtConfigurationDialog) },
+                            content = { Icon(Icons.Rounded.Settings, null) }
+                        )
+                    }
                 )
             }
             item("databaseCard") {

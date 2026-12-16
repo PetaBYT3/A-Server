@@ -26,7 +26,7 @@ class UserListViewModel(
 
     private fun getUserList() {
         viewModelScope.launch {
-            authenticationRepository.getList().collect { either ->
+            authenticationRepository.getUsers().collect { either ->
                 either.onRight { authenticationModels ->
                     _state.update { currentState ->
                         currentState.copy(
@@ -113,7 +113,7 @@ class UserListViewModel(
 
     private fun delete() {
         viewModelScope.launch {
-            authenticationRepository.delete(
+            authenticationRepository.deleteUsers(
                 ids = _state.value.selectedAuthenticationId
             ).collect { either ->
                 either.onRight { message ->

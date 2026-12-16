@@ -1,6 +1,6 @@
 package com.a.server.domain.model.authentication
 
-data class AuthenticationModel(
+data class UserModel(
     val id: String,
     val email: String,
     val password: String,

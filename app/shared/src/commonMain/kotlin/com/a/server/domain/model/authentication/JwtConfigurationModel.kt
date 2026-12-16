@@ -1,6 +1,6 @@
 package com.a.server.domain.model.authentication
 
-data class AuthJwt(
+data class JwtConfigurationModel(
     val secret: String = "",
     val issuer: String = "",
     val audience: String = ""

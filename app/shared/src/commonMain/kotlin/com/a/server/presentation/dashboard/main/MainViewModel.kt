@@ -40,7 +40,7 @@ class MainViewModel(
         getServerState()
         getTunnelState()
         getApiKey()
-        getAuthJwt()
+        getJwtConfiguration()
         getTotalTable()
         getStorageState()
     }
@@ -95,12 +95,15 @@ class MainViewModel(
         }
     }
 
-    private fun getAuthJwt() {
+    private fun getJwtConfiguration() {
         viewModelScope.launch {
             authenticationRepository.getJwtConfiguration().collect { either ->
-                either.onRight { authJwt ->
+                either.onRight { jwtConfiguration ->
                     _state.update { currentState ->
-                        currentState.copy(authJwt = authJwt)
+                        currentState.copy(
+                            jwtConfigurationModel = jwtConfiguration,
+                            jwtConfigurationModelToUpsert = jwtConfiguration
+                        )
                     }
                 }
             }
@@ -166,6 +169,44 @@ class MainViewModel(
             }
             is MainAction.ChangeStorage -> {
                 changeStorage(action.platformFile)
+            }
+
+            MainAction.ShowAndDismissJwtConfigurationDialog -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        isJwtSettingsDialogVisible = !currentState.isJwtSettingsDialogVisible
+                    )
+                }
+            }
+            is MainAction.JwtSecretTextField -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        jwtConfigurationModelToUpsert = currentState.jwtConfigurationModelToUpsert.copy(
+                            secret = action.newSecret
+                        )
+                    )
+                }
+            }
+            is MainAction.JwtIssuerTextField -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        jwtConfigurationModelToUpsert = currentState.jwtConfigurationModelToUpsert.copy(
+                            issuer = action.newIssuer
+                        )
+                    )
+                }
+            }
+            is MainAction.JwtAudienceTextField -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        jwtConfigurationModelToUpsert = currentState.jwtConfigurationModelToUpsert.copy(
+                            audience = action.newAudience
+                        )
+                    )
+                }
+            }
+            MainAction.SaveJwtConfiguration -> {
+                saveJwtConfiguration()
             }
         }
     }
@@ -249,6 +290,20 @@ class MainViewModel(
         viewModelScope.launch {
             settingsRepository.setStoragePath(
                 path = platformFile.absolutePath()
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
+    private fun saveJwtConfiguration() {
+        viewModelScope.launch {
+            authenticationRepository.upsertJwtConfiguration(
+                jwtConfigurationModel = _state.value.jwtConfigurationModelToUpsert
             ).collect { either ->
                 either.onRight { message ->
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))

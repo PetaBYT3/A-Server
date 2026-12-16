@@ -3,23 +3,27 @@ package com.a.server.data.repository
 import arrow.core.Either
 import at.favre.lib.crypto.bcrypt.BCrypt
 import com.a.server.core.util.catchAndDispatch
-import com.a.server.data.local.jwt.JwtApiImpl
 import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.room.authentication.AuthenticationEntity
-import com.a.server.data.local.room.token.SessionTokenEntity
 import com.a.server.data.mapper.toModel
-import com.a.server.domain.model.authentication.AuthJwt
 import com.a.server.domain.model.authentication.AuthResult
-import com.a.server.domain.model.authentication.AuthenticationModel
-import com.a.server.domain.model.authentication.TokenType
+import com.a.server.domain.model.authentication.CurrentModel
+import com.a.server.domain.model.authentication.JwtConfigurationModel
+import com.a.server.domain.model.authentication.UserModel
 import com.a.server.domain.repository.AuthenticationRepository
+import com.auth0.jwt.JWT
+import com.auth0.jwt.JWTVerifier
+import com.auth0.jwt.algorithms.Algorithm
+import io.ktor.server.auth.jwt.JWTCredential
+import io.ktor.server.auth.jwt.JWTPrincipal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import org.koin.core.annotation.Single
 import ulid.ULID
+import java.util.Date
 import kotlin.time.Clock
 
 @Single
@@ -28,14 +32,14 @@ class AuthenticationRepositoryImpl(
     private val settingsApi: SettingsApi
 ): AuthenticationRepository {
 
-    override fun getJwtConfiguration(): Flow<Either<String, AuthJwt>> {
+    override fun getJwtConfiguration(): Flow<Either<String, JwtConfigurationModel>> {
         return flow {
             combine(
                 settingsApi.jwtSecret,
                 settingsApi.jwtIssuer,
                 settingsApi.jwtAudience
             ) { secret, issuer, audience ->
-                AuthJwt(
+                JwtConfigurationModel(
                     secret = secret,
                     issuer = issuer,
                     audience = audience
@@ -46,24 +50,62 @@ class AuthenticationRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun setJwtConfiguration(authJwt: AuthJwt): Flow<Either<String, String>> {
+    override fun upsertJwtConfiguration(jwtConfigurationModel: JwtConfigurationModel): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             settingsApi.setJwtSecret(
-                secret = authJwt.secret
+                secret = jwtConfigurationModel.secret
             )
             settingsApi.setJwtIssuer(
-                issuer = authJwt.issuer
+                issuer = jwtConfigurationModel.issuer
             )
             settingsApi.setJwtAudience(
-                audience = authJwt.audience
+                audience = jwtConfigurationModel.audience
             )
 
             emit(Either.Right("JWT Config Saved"))
         }.catchAndDispatch()
     }
 
-    override fun getList(): Flow<Either<String, List<AuthenticationModel>>> {
-        return flow<Either<String, List<AuthenticationModel>>> {
+    override suspend fun getVerifier(): JWTVerifier {
+        return JWT
+            .require(Algorithm.HMAC256(settingsApi.jwtSecret.first()))
+            .withIssuer(settingsApi.jwtIssuer.first())
+            .withAudience(settingsApi.jwtAudience.first())
+            .build()
+    }
+
+    override suspend fun getValidator(jwtCredential: JWTCredential): JWTPrincipal? {
+        return if (jwtCredential.payload.audience.contains(settingsApi.jwtAudience.first())) {
+            JWTPrincipal(jwtCredential.payload)
+        } else null
+    }
+
+    override fun getClaim(jwtPrincipal: JWTPrincipal?): Flow<Either<String, CurrentModel>> {
+        return flow {
+            if (jwtPrincipal == null) {
+                emit(Either.Left("Unauthenticated"))
+                return@flow
+            }
+
+            val userId = jwtPrincipal.payload.getClaim("userId").asString()
+            val userEmail = jwtPrincipal.payload.getClaim("email").asString()
+
+            if (userId.isNullOrBlank() || userEmail.isNullOrBlank()) {
+                emit(Either.Left("Unauthenticated"))
+                return@flow
+            }
+
+            val current = CurrentModel(
+                id = userId,
+                email = userEmail
+            )
+            emit(Either.Right(current))
+        }.catchAndDispatch()
+    }
+
+
+    override fun getUsers(): Flow<Either<String, List<UserModel>>> {
+        return flow<Either<String, List<UserModel>>> {
             applicationDatabase.authenticationDao.getList().collect { authenticationEntities ->
                 val authenticationModels = authenticationEntities.map { it.toModel() }
                 emit(Either.Right(authenticationModels))
@@ -71,7 +113,7 @@ class AuthenticationRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun getSingle(authenticationId: String): Flow<Either<String, AuthenticationModel>> {
+    override fun getUser(authenticationId: String): Flow<Either<String, UserModel>> {
         return flow {
             applicationDatabase.authenticationDao.getSingle(authenticationId).collect { authenticationEntity ->
                 if (authenticationEntity != null) {
@@ -84,25 +126,13 @@ class AuthenticationRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun delete(ids: Set<String>): Flow<Either<String, String>> {
+    override fun deleteUsers(ids: Set<String>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             applicationDatabase.authenticationDao.delete(
                 ids = ids
             )
             emit(Either.Right("${ids.size} Users Deleted Successfully"))
         }.catchAndDispatch()
-    }
-
-    private suspend fun getJwtApi(): JwtApiImpl {
-        val secret = settingsApi.jwtSecret.first()
-        val issuer = settingsApi.jwtIssuer.first()
-        val audience = settingsApi.jwtAudience.first()
-
-        return JwtApiImpl(
-            secret = secret,
-            issuer = issuer,
-            audience = audience
-        )
     }
 
     override fun signIn(
@@ -119,30 +149,10 @@ class AuthenticationRepositoryImpl(
                 return@flow
             }
 
-            val userId = currentAuth.id
-            val passwordVerifier = BCrypt.verifyer().verify(
-                password.toCharArray(),
-                currentAuth.password
-            )
-
-            if (passwordVerifier.verified) {
-                val jwtApi = getJwtApi()
-                val sessionToken = jwtApi.generateToken(userId, TokenType.SESSION)
-
-                applicationDatabase.sessionTokenDao.upsertRefreshTokens(
-                    refreshTokenEntities = listOf(
-                        SessionTokenEntity(
-                            userId = userId,
-                            tokenHash = sessionToken,
-                            expiresAt = TokenType.SESSION.duration,
-                            createAt = Clock.System.now().toEpochMilliseconds()
-                        )
-                    )
-                )
-
+            if (verifyPassword(currentAuth.password)) {
                 val authResult = AuthResult(
                     message = "Sign in success",
-                    token = sessionToken
+                    token = generateToken(currentAuth.id, currentAuth.email)
                 )
                 emit(Either.Right(authResult))
             } else {
@@ -166,33 +176,18 @@ class AuthenticationRepositoryImpl(
             }
 
             val userId = ULID.randomULID()
-
             applicationDatabase.authenticationDao.upsert(
                 authenticationEntity = AuthenticationEntity(
                     id = userId,
                     email = email,
-                    password = BCrypt.withDefaults().hashToString(12, password.toCharArray()),
+                    password = hashPassword(password),
                     createdAt = Clock.System.now().toEpochMilliseconds()
-                )
-            )
-
-            val jwtApi = getJwtApi()
-            val sessionToken = jwtApi.generateToken(userId, TokenType.SESSION)
-
-            applicationDatabase.sessionTokenDao.upsertRefreshTokens(
-                refreshTokenEntities = listOf(
-                    SessionTokenEntity(
-                        userId = userId,
-                        tokenHash = sessionToken,
-                        expiresAt = TokenType.SESSION.duration,
-                        createAt = Clock.System.now().toEpochMilliseconds()
-                    )
                 )
             )
 
             val result = AuthResult(
                 message = "Sign up success",
-                token = sessionToken
+                token = generateToken(userId, email)
             )
             emit(Either.Right(result))
         }.catchAndDispatch()
@@ -213,15 +208,10 @@ class AuthenticationRepositoryImpl(
                 return@flow
             }
 
-            val passwordVerifier = BCrypt.verifyer().verify(
-                oldPassword.toCharArray(),
-                currentAuth.password
-            )
-
-            if (passwordVerifier.verified) {
+            if (verifyPassword(oldPassword)) {
                 applicationDatabase.authenticationDao.upsert(
                     authenticationEntity = currentAuth.copy(
-                        password = BCrypt.withDefaults().hashToString(12, newPassword.toCharArray())
+                        password = hashPassword(newPassword)
                     )
                 )
                 emit(Either.Right("Password changed"))
@@ -229,6 +219,27 @@ class AuthenticationRepositoryImpl(
                 emit(Either.Left("Email or password incorrect"))
             }
         }.catchAndDispatch()
+    }
+
+    suspend fun generateToken(userId: String, email: String): String {
+        return JWT.create()
+            .withIssuer(settingsApi.jwtIssuer.first())
+            .withAudience(settingsApi.jwtAudience.first())
+            .withClaim("userId", userId)
+            .withClaim("email", email)
+            .withExpiresAt(Date(Clock.System.now().toEpochMilliseconds() + 365L * 86_400_000L))
+            .sign(Algorithm.HMAC256(settingsApi.jwtSecret.first()))
+    }
+
+    private fun verifyPassword(password: String): Boolean {
+        return BCrypt.verifyer().verify(
+            password.toCharArray(),
+            password
+        ).verified
+    }
+
+    private fun hashPassword(password: String): String {
+        return BCrypt.withDefaults().hashToString(12, password.toCharArray())
     }
 
 }

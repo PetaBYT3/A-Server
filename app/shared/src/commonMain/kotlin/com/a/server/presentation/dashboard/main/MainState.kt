@@ -1,6 +1,6 @@
 package com.a.server.presentation.dashboard.main
 
-import com.a.server.domain.model.authentication.AuthJwt
+import com.a.server.domain.model.authentication.JwtConfigurationModel
 import com.a.server.domain.model.server.ServerModel
 import com.a.server.domain.model.storage.StorageModel
 import com.a.server.domain.model.tunnel.TunnelModel
@@ -18,7 +18,9 @@ data class MainState(
     val apiKey: String = "",
     val isGenerateApiKeyLoading: Boolean = false,
 
-    val authJwt: AuthJwt = AuthJwt(),
+    val jwtConfigurationModel: JwtConfigurationModel = JwtConfigurationModel(),
+    val jwtConfigurationModelToUpsert: JwtConfigurationModel = JwtConfigurationModel(),
+    val isJwtSettingsDialogVisible: Boolean = false,
 
     val totalTable: Int = 0,
 

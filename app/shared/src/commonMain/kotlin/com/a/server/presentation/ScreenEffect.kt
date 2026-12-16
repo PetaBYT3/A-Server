@@ -7,10 +7,10 @@ import org.koin.core.annotation.Single
 
 @Single
 class ScreenEffect {
-    private val _Navigation_effect = Channel<NavigationEffect>(Channel.UNLIMITED)
-    val effect = _Navigation_effect.receiveAsFlow()
+    private val _effect = Channel<NavigationEffect>(Channel.UNLIMITED)
+    val effect = _effect.receiveAsFlow()
 
     suspend fun sendEffect(navigationEffect: NavigationEffect) {
-        _Navigation_effect.send(navigationEffect)
+        _effect.send(navigationEffect)
     }
 }

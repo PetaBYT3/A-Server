@@ -8,9 +8,9 @@ import java.util.Date
 import kotlin.time.Clock
 
 class JwtApiImpl(
-    private val secret: String,
-    private val issuer: String,
-    private val audience: String
+    val secret: String,
+    val issuer: String,
+    val audience: String
 ): JwtApi {
 
     private val algorithm = Algorithm.HMAC256(secret)

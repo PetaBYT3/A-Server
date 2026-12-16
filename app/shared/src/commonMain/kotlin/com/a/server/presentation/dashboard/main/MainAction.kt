@@ -13,5 +13,12 @@ sealed interface MainAction {
 
     data object GenerateApiKey: MainAction
 
+    //Authentication Action
+    data object ShowAndDismissJwtConfigurationDialog: MainAction
+    data class JwtSecretTextField(val newSecret: String): MainAction
+    data class JwtIssuerTextField(val newIssuer: String): MainAction
+    data class JwtAudienceTextField(val newAudience: String): MainAction
+    data object SaveJwtConfiguration: MainAction
+
     data class ChangeStorage(val platformFile: PlatformFile): MainAction
 }

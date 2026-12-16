@@ -18,22 +18,27 @@ import androidx.compose.ui.unit.dp
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.body
 import aserver.app.shared.generated.resources.header
-import aserver.app.shared.generated.resources.note
+import aserver.app.shared.generated.resources.relation_false
+import aserver.app.shared.generated.resources.relation_true
 import aserver.app.shared.generated.resources.request
 import aserver.app.shared.generated.resources.response
+import aserver.app.shared.generated.resources.x_api_key
 import com.a.server.core.util.toPrettyJson
+import com.a.server.data.local.server.request.DeleteDataRequest
+import com.a.server.data.local.server.request.GetDataRequest
+import com.a.server.data.local.server.request.UpsertDataRequest
+import com.a.server.data.local.server.response.BasicResponse
+import com.a.server.data.local.server.response.DataResponse
 import com.a.server.navigation.NavigationState
-import com.a.server.presentation.database.docs.component.BasicResponse
-import com.a.server.presentation.database.docs.component.DeleteRequest
-import com.a.server.presentation.database.docs.component.ExampleData
-import com.a.server.presentation.database.docs.component.RequestDataVisual
-import com.a.server.presentation.database.docs.component.ResponseDataVisual
-import com.a.server.presentation.database.docs.component.UpsertRequest
 import com.a.server.presentation.ui.DocsItem
 import com.a.server.presentation.ui.appSegmentedListItemColors
 import com.a.server.presentation.ui.appSegmentedListItemShape
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import ulid.ULID
 
 @Composable
 fun DatabaseDocumentationScreen(
@@ -44,15 +49,10 @@ fun DatabaseDocumentationScreen(
 
 @Composable
 private fun Content() {
-    val basicResponse = BasicResponse(
-        success = "boolean",
-        message = "string"
-    ).toPrettyJson()
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize(),
-        contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 15.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         item("getData") {
@@ -83,13 +83,13 @@ private fun Content() {
                         ) {
                             DocsItem(
                                 title = stringResource(Res.string.header),
-                                content = "API-Key: <API_KEY>"
+                                content = stringResource(Res.string.x_api_key)
                             )
                             DocsItem(
                                 title = stringResource(Res.string.body),
-                                content = RequestDataVisual(
-                                    tableName = "string",
-                                    withRelation = "boolean"
+                                content = GetDataRequest(
+                                    tableName = "user",
+                                    withRelation = true
                                 ).toPrettyJson()
                             )
                         }
@@ -106,27 +106,64 @@ private fun Content() {
                         ) {
                             DocsItem(
                                 title = stringResource(Res.string.body),
-                                content = ResponseDataVisual(
-                                    success = "boolean",
-                                    message = "string",
-                                    data = "[ ]"
+                                content = DataResponse(
+                                    success = true,
+                                    message = "Query success",
+                                    data = listOf(
+                                        buildJsonObject {
+                                            put("id", ULID.randomULID())
+                                            put("username", "John Doe")
+                                            putJsonObject("roleKey") {
+                                                put("id", ULID.randomULID())
+                                                put("name", "ADMIN")
+                                            }
+                                        },
+                                        buildJsonObject {
+                                            put("id", ULID.randomULID())
+                                            put("username", "Jeffrey")
+                                            putJsonObject("roleKey") {
+                                                put("id", ULID.randomULID())
+                                                put("name", "USER")
+                                            }
+                                        }
+                                    )
                                 ).toPrettyJson()
                             )
                         }
-                    }
+                    },
+                    trailingContent = { Text(text = stringResource(Res.string.relation_true)) }
                 )
                 SegmentedListItem(
                     colors = appSegmentedListItemColors(),
                     shapes = appSegmentedListItemShape(3, 4),
-                    content = { Text(text = stringResource(Res.string.note)) },
+                    content = { Text(text = stringResource(Res.string.body)) },
                     supportingContent = {
                         Column(
                             modifier = Modifier
                                 .padding(top = 10.dp),
                         ) {
-
+                            DocsItem(
+                                title = stringResource(Res.string.body),
+                                content = DataResponse(
+                                    success = true,
+                                    message = "Query success",
+                                    data = listOf(
+                                        buildJsonObject {
+                                            put("id", ULID.randomULID())
+                                            put("username", "John Doe")
+                                            put("roleKey", ULID.randomULID())
+                                        },
+                                        buildJsonObject {
+                                            put("id", ULID.randomULID())
+                                            put("username", "Jeffrey")
+                                            put("roleKey", ULID.randomULID())
+                                        }
+                                    )
+                                ).toPrettyJson()
+                            )
                         }
-                    }
+                    },
+                    trailingContent = { Text(text = stringResource(Res.string.relation_false)) }
                 )
             }
         }
@@ -158,17 +195,21 @@ private fun Content() {
                         ) {
                             DocsItem(
                                 title = stringResource(Res.string.header),
-                                content = "API-Key: <API_KEY>"
+                                content = stringResource(Res.string.x_api_key)
                             )
                             DocsItem(
                                 title = stringResource(Res.string.body),
-                                content = UpsertRequest(
-                                    tableName = "string",
+                                content = UpsertDataRequest(
+                                    tableName = "user",
                                     data = listOf(
-                                        ExampleData(
-                                            id = "auto generated",
-                                            name = "string"
-                                        )
+                                        buildJsonObject {
+                                            put("id", null)
+                                            put("username", "John Doe")
+                                        },
+                                        buildJsonObject {
+                                            put("id", null)
+                                            put("username", "Jeffrey")
+                                        }
                                     )
                                 ).toPrettyJson()
                             )
@@ -186,7 +227,10 @@ private fun Content() {
                         ) {
                             DocsItem(
                                 title = stringResource(Res.string.body),
-                                content = basicResponse
+                                content = BasicResponse(
+                                    success = true,
+                                    message = "Upsert success"
+                                ).toPrettyJson()
                             )
                         }
                     }
@@ -221,14 +265,18 @@ private fun Content() {
                         ) {
                             DocsItem(
                                 title = stringResource(Res.string.header),
-                                content = "API-Key: <API_KEY>"
+                                content = stringResource(Res.string.x_api_key)
                             )
                             DocsItem(
                                 title = stringResource(Res.string.body),
-                                content = DeleteRequest(
-                                    tableName = "string",
-                                    columnName = "string",
-                                    values = listOf("string")
+                                content = DeleteDataRequest(
+                                    tableName = "user",
+                                    columnName = "id",
+                                    values = buildList {
+                                        repeat(3) {
+                                            add(ULID.randomULID())
+                                        }
+                                    }
                                 ).toPrettyJson()
                             )
                         }
@@ -245,7 +293,10 @@ private fun Content() {
                         ) {
                             DocsItem(
                                 title = stringResource(Res.string.body),
-                                content = basicResponse
+                                content = BasicResponse(
+                                    success = true,
+                                    message = "3 Data deleted"
+                                ).toPrettyJson()
                             )
                         }
                     }

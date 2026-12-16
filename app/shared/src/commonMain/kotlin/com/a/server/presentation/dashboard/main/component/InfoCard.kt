@@ -28,11 +28,10 @@ import aserver.app.shared.generated.resources.api_key
 import aserver.app.shared.generated.resources.host_24px
 import aserver.app.shared.generated.resources.info
 import aserver.app.shared.generated.resources.local_base_url
+import aserver.app.shared.generated.resources.not_available
 import aserver.app.shared.generated.resources.offline
 import aserver.app.shared.generated.resources.online
 import aserver.app.shared.generated.resources.remote_base_url
-import aserver.app.shared.generated.resources.server_not_started
-import aserver.app.shared.generated.resources.tunnel_not_started
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -119,7 +118,7 @@ fun InfoCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
-                            text = if (isOnline) localUrl else stringResource(Res.string.server_not_started),
+                            text = if (isOnline) localUrl else stringResource(Res.string.not_available),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -150,7 +149,7 @@ fun InfoCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
-                            text = remoteUrl ?: stringResource(Res.string.tunnel_not_started),
+                            text = remoteUrl ?: stringResource(Res.string.not_available),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

@@ -10,7 +10,6 @@ import com.a.server.data.local.server.controller.AuthenticationController
 import com.a.server.data.local.server.controller.DatabaseController
 import com.a.server.data.local.server.controller.StorageController
 import com.a.server.data.local.server.plugin.apiKeyPlugin
-import com.a.server.data.local.server.plugin.jwtAuthPlugin
 import com.a.server.domain.model.server.ServerModel
 import com.a.server.domain.repository.ServerRepository
 import io.ktor.server.application.install
@@ -73,15 +72,15 @@ class ServerRepositoryImpl(
                         expectedKeyProvider = { settingsApi.apiKey.first() }
                     }
 
-                    install(jwtAuthPlugin) {
-                        verifierProvider = {
-                            JwtApiImpl(
-                                secret = settingsApi.jwtSecret.first(),
-                                issuer = settingsApi.jwtIssuer.first(),
-                                audience = settingsApi.jwtAudience.first()
-                            ).verifier
-                        }
-                    }
+//                    install(jwtAuthPlugin) {
+//                        verifierProvider = {
+//                            JwtApiImpl(
+//                                secret = settingsApi.jwtSecret.first(),
+//                                issuer = settingsApi.jwtIssuer.first(),
+//                                audience = settingsApi.jwtAudience.first()
+//                            ).verifier
+//                        }
+//                    }
 
                     routing {
                         get("/") {
@@ -89,6 +88,12 @@ class ServerRepositoryImpl(
                             call.respondText("Hello from Ktor Server running on $platformInfo")
                         }
                     }
+
+                    val jwtApi = JwtApiImpl(
+                        secret = settingsApi.jwtSecret.first(),
+                        issuer = settingsApi.jwtIssuer.first(),
+                        audience = settingsApi.jwtAudience.first()
+                    )
 
                     authenticationController.registerRoutes(this)
                     databaseController.registerRoutes(this)

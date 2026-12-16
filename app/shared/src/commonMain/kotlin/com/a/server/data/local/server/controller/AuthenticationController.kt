@@ -2,13 +2,20 @@ package com.a.server.data.local.server.controller
 
 import com.a.server.data.local.server.request.AuthenticationRequest
 import com.a.server.data.local.server.request.ChangePasswordRequest
-import com.a.server.data.local.server.response.AuthResponse
+import com.a.server.data.local.server.response.AuthenticationResponse
 import com.a.server.data.local.server.response.BasicResponse
+import com.a.server.data.local.server.response.CurrentResponse
 import com.a.server.domain.repository.AuthenticationRepository
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.authentication
+import io.ktor.server.auth.jwt.JWTPrincipal
+import io.ktor.server.auth.jwt.jwt
+import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -21,8 +28,49 @@ class AuthenticationController(
 ): Controller {
 
     override fun registerRoutes(application: Application) {
+        application.authentication {
+            jwt {
+                verifier {
+                    authenticationRepository.getVerifier()
+                }
+                validate { jwtCredential ->
+                    authenticationRepository.getValidator(jwtCredential)
+                }
+            }
+        }
+
         application.routing {
             route("/authentication") {
+                authenticate {
+                    get("/current") {
+                        val principal = call.principal<JWTPrincipal>()
+
+                        authenticationRepository.getClaim(
+                            jwtPrincipal = principal
+                        ).first().onRight { currentModel ->
+                            call.respond(
+                                status = HttpStatusCode.OK,
+                                message = CurrentResponse(
+                                    success = true,
+                                    message = "Authorized",
+                                    id = currentModel.id,
+                                    email = currentModel.email
+                                )
+                            )
+                        }.onLeft { message ->
+                            call.respond(
+                                status = HttpStatusCode.OK,
+                                message = CurrentResponse(
+                                    success = false,
+                                    message = message,
+                                    id = null,
+                                    email = null
+                                )
+                            )
+                        }
+                    }
+                }
+
                 post("/signin") {
                     val request = call.receive<AuthenticationRequest>()
 
@@ -32,19 +80,19 @@ class AuthenticationController(
                     ).first().onRight { authResult ->
                         call.respond(
                             status = HttpStatusCode.OK,
-                            message = AuthResponse(
+                            message = AuthenticationResponse(
                                 success = true,
                                 message = authResult.message,
-                                sessionToken = authResult.token
+                                token = authResult.token
                             )
                         )
                     }.onLeft { message ->
                         call.respond(
                             status = HttpStatusCode.Unauthorized,
-                            message = AuthResponse(
+                            message = AuthenticationResponse(
                                 success = false,
                                 message = message,
-                                sessionToken = ""
+                                token = null
                             )
                         )
                     }
@@ -59,19 +107,19 @@ class AuthenticationController(
                     ).first().onRight { authResult ->
                         call.respond(
                             status = HttpStatusCode.OK,
-                            message = AuthResponse(
+                            message = AuthenticationResponse(
                                 success = true,
                                 message = authResult.message,
-                                sessionToken = authResult.token
+                                token = authResult.token
                             )
                         )
                     }.onLeft { message ->
                         call.respond(
                             status = HttpStatusCode.Conflict,
-                            message = AuthResponse(
+                            message = AuthenticationResponse(
                                 success = false,
                                 message = message,
-                                sessionToken = ""
+                                token = null
                             )
                         )
                     }
