@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,22 +34,28 @@ import aserver.app.shared.generated.resources.not_available
 import aserver.app.shared.generated.resources.offline
 import aserver.app.shared.generated.resources.online
 import aserver.app.shared.generated.resources.remote_base_url
+import aserver.app.shared.generated.resources.start_server
+import aserver.app.shared.generated.resources.start_tunnel
+import aserver.app.shared.generated.resources.stop_server
+import aserver.app.shared.generated.resources.stop_tunnel
+import com.a.server.core.util.toFormattedDuration
+import com.a.server.presentation.dashboard.main.MainAction
+import com.a.server.presentation.dashboard.main.MainState
+import com.a.server.presentation.ui.ToggleButtonWithLoading
+import com.a.server.presentation.ui.maskedText
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
-    uptime: String,
-    isOnline: Boolean,
-    localUrl: String,
-    onServerSettingsClick: () -> Unit,
-    remoteUrl: String?,
-    apiKey: String,
-    onGenerateApiKey: () -> Unit,
-    onCopyApiKey: () -> Unit,
-    isGenerating: Boolean
+    state: MainState,
+    onAction: (MainAction) -> Unit
 ) {
+    val isServerOnline = state.server.isRunning
+    val isTunnelOnline = state.tunnel.isRunning
+    val localBaseUrl = "http://${state.serverConfiguration.host}:${state.serverConfiguration.port}"
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -76,29 +84,34 @@ fun InfoCard(
                         .weight(1f)
                 )
                 Text(
-                    text = uptime,
+                    text = state.server.uptime.toFormattedDuration(),
                     style = MaterialTheme.typography.labelSmall
                 )
                 Badge(
-                    containerColor = if (isOnline) {
+                    containerColor = if (isServerOnline) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
-                    contentColor = if (isOnline) {
+                    contentColor = if (isServerOnline) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
                         MaterialTheme.colorScheme.onErrorContainer
                     }
                 ) {
                     Text(
-                        text = if (isOnline) {
+                        text = if (isServerOnline) {
                             stringResource(Res.string.online)
                         } else {
                             stringResource(Res.string.offline)
                         }
                     )
                 }
+                FilledTonalIconButton(
+                    onClick = { onAction(MainAction.ToggleInfoSettingsDialog) },
+                    enabled = !isServerOnline,
+                    content = { Icon(Icons.Rounded.Settings, null) }
+                )
             }
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -118,20 +131,22 @@ fun InfoCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
-                            text = if (isOnline) localUrl else stringResource(Res.string.not_available),
+                            text = if (isServerOnline) localBaseUrl else stringResource(Res.string.not_available),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(
-                        onClick = onServerSettingsClick,
-                        content = { Icon(Icons.Rounded.Settings, null) },
-                        enabled = !isOnline
-                    )
-                    IconButton(
-                        onClick = {},
-                        content = { Icon(Icons.Rounded.ContentCopy, null) }
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = localBaseUrl,
+                                message = "Local base URL copied"
+                            )
+                            onAction(action)
+                        },
+                        content = { Icon(Icons.Rounded.ContentCopy, null) },
+                        enabled = isServerOnline
                     )
                 }
                 Row(
@@ -149,15 +164,22 @@ fun InfoCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
-                            text = remoteUrl ?: stringResource(Res.string.not_available),
+                            text = state.tunnel.publicUrl ?: stringResource(Res.string.not_available),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(
-                        onClick = {},
-                        content = { Icon(Icons.Rounded.ContentCopy, null) }
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = state.tunnel.publicUrl ?: "",
+                                message = "Remote base URL copied"
+                            )
+                            onAction(action)
+                        },
+                        content = { Icon(Icons.Rounded.ContentCopy, null) },
+                        enabled = isTunnelOnline
                     )
                 }
                 Row(
@@ -175,22 +197,67 @@ fun InfoCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         Text(
-                            text = apiKey,
+                            text = maskedText(
+                                visible = state.isApiKeyVisible,
+                                text = state.serverConfiguration.apiKey
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(
-                        onClick = onGenerateApiKey,
-                        content = { Icon(Icons.Rounded.Refresh, null) },
-                        enabled = !isGenerating
+                        onClick = { onAction(MainAction.ToggleApiKeyVisibility) },
+                        content = {
+                            Icon(
+                                imageVector = if (state.isApiKeyVisible) {
+                                    Icons.Rounded.VisibilityOff
+                                } else {
+                                    Icons.Rounded.Visibility
+                                },
+                                contentDescription = null
+                            )
+                        }
                     )
                     IconButton(
-                        onClick = onCopyApiKey,
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = state.serverConfiguration.apiKey,
+                                message = "API Key copied"
+                            )
+                            onAction(action)
+                        },
                         content = { Icon(Icons.Rounded.ContentCopy, null) }
                     )
                 }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
+                )
+                ToggleButtonWithLoading(
+                    checked = isServerOnline,
+                    onCheckedChange = { onAction(MainAction.ToggleServer) },
+                    text = stringResource(
+                        resource = if (isServerOnline) Res.string.stop_server else Res.string.start_server
+                    ),
+                    isLoading = state.isServerLoading,
+                )
+                ToggleButtonWithLoading(
+                    checked = isTunnelOnline,
+                    onCheckedChange = { onAction(MainAction.ToggleTunnel) },
+                    text = stringResource(
+                        resource = if (isTunnelOnline) Res.string.stop_tunnel else Res.string.start_tunnel
+                    ),
+                    isLoading = state.isTunnelLoading,
+                )
             }
         }
     }
@@ -200,14 +267,7 @@ fun InfoCard(
 @Preview
 private fun Preview() {
     InfoCard(
-        localUrl = "http://0.0.0.0:8080",
-        remoteUrl = "https://ambade-tukam.com",
-        apiKey = "88a9sd899wa898asd89a8w89as89sds",
-        uptime = "",
-        isOnline = true,
-        onGenerateApiKey = {},
-        isGenerating = false,
-        onServerSettingsClick = {},
-        onCopyApiKey = {}
+        state = MainState(),
+        onAction = {}
     )
 }

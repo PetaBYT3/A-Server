@@ -2,6 +2,7 @@ package com.a.server.presentation.dashboard.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.a.server.core.manager.SystemManager
 import com.a.server.domain.repository.AuthenticationRepository
 import com.a.server.domain.repository.DatabaseRepository
 import com.a.server.domain.repository.ServerRepository
@@ -31,35 +32,32 @@ class MainViewModel(
     private val screenEffect: ScreenEffect
 ): ViewModel() {
 
+    private val systemManager = SystemManager()
+
     private val _state = MutableStateFlow(MainState())
     val state = _state.asStateFlow()
 
     init {
-        getServerHost()
-        getServerPort()
+        getServerConfiguration()
         getServerState()
         getTunnelState()
-        getApiKey()
         getJwtConfiguration()
         getTotalTable()
         getStorageState()
     }
 
-    private fun getServerHost() {
+    private fun getServerConfiguration() {
         viewModelScope.launch {
-            settingsRepository.serverPort.collect { port ->
-                _state.update { currentState ->
-                    currentState.copy(serverPort = port.toString())
-                }
-            }
-        }
-    }
-
-    private fun getServerPort() {
-        viewModelScope.launch {
-            settingsRepository.serverHost.collect { host ->
-                _state.update { currentState ->
-                    currentState.copy(serverHost = host)
+            settingsRepository.getServerConfiguration().collect { either ->
+                either.onRight { serverConfigurationModel ->
+                    _state.update { currentState ->
+                        currentState.copy(
+                            serverConfiguration = serverConfigurationModel,
+                            serverConfigurationToEdit = serverConfigurationModel
+                        )
+                    }
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
                 }
             }
         }
@@ -69,7 +67,7 @@ class MainViewModel(
         viewModelScope.launch {
             serverRepository.serverState.collect { serverModel ->
                 _state.update { currentState ->
-                    currentState.copy(serverState = serverModel)
+                    currentState.copy(server = serverModel)
                 }
             }
         }
@@ -79,17 +77,7 @@ class MainViewModel(
         viewModelScope.launch {
             tunnelRepository.tunnelState.collect { tunnelModel ->
                 _state.update { currentState ->
-                    currentState.copy(tunnelState = tunnelModel)
-                }
-            }
-        }
-    }
-
-    private fun getApiKey() {
-        viewModelScope.launch {
-            settingsRepository.apiKey.collect { apiKey ->
-                _state.update { currentState ->
-                    currentState.copy(apiKey = apiKey)
+                    currentState.copy(tunnel = tunnelModel)
                 }
             }
         }
@@ -134,38 +122,58 @@ class MainViewModel(
 
     fun onAction(action: MainAction) {
         when (action) {
-            MainAction.ToggleServer -> {
-                toggleServer()
-            }
-            MainAction.ShowAndDismissServerSettingsDialog -> {
+            MainAction.ToggleInfoSettingsDialog -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        isServerSettingsDialogVisible = !currentState.isServerSettingsDialogVisible
+                        isInfoSettingsDialogVisible = !currentState.isInfoSettingsDialogVisible
                     )
                 }
             }
-            is MainAction.PortTextField -> {
+            is MainAction.ServerHostTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        serverPort = action.newPort
+                        serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
+                            host = action.newHost
+                        )
                     )
                 }
             }
-            is MainAction.HostTextField -> {
+            is MainAction.ServerPortTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        serverHost = action.newHost
+                        serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
+                            port = action.newPort.toInt()
+                        )
                     )
                 }
             }
-            MainAction.SaveServerConfiguration -> {
-                saveServerConfiguration()
-            }
-            MainAction.ToggleTunnel -> {
-                toggleTunnel()
+            is MainAction.ApiKeyTextField -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
+                            host = action.newKey
+                        )
+                    )
+                }
             }
             MainAction.GenerateApiKey -> {
                 generateApiKey()
+            }
+            MainAction.SaveInfo -> {
+                saveInfo()
+            }
+            MainAction.ToggleApiKeyVisibility -> {
+                _state.update { currentState ->
+                    currentState.copy(
+                        isApiKeyVisible = !currentState.isApiKeyVisible
+                    )
+                }
+            }
+            MainAction.ToggleServer -> {
+                toggleServer()
+            }
+            MainAction.ToggleTunnel -> {
+                toggleTunnel()
             }
             is MainAction.ChangeStorage -> {
                 changeStorage(action.platformFile)
@@ -208,6 +216,44 @@ class MainViewModel(
             MainAction.SaveJwtConfiguration -> {
                 saveJwtConfiguration()
             }
+
+            is MainAction.CopyText -> {
+                viewModelScope.launch {
+                    systemManager.copyText(action.text)
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(action.message))
+                }
+            }
+        }
+    }
+    private fun generateApiKey() {
+        viewModelScope.launch {
+            settingsRepository.generateApiKey().collect { either ->
+                either.onRight { apiKey ->
+                    _state.update { currentState ->
+                        currentState.copy(
+                            serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
+                                apiKey = apiKey
+                            )
+                        )
+                    }
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
+    private fun saveInfo() {
+        viewModelScope.launch {
+            settingsRepository.setServerConfiguration(
+                serverConfigurationModel = _state.value.serverConfigurationToEdit
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
         }
     }
 
@@ -231,21 +277,6 @@ class MainViewModel(
         }
     }
 
-    private fun saveServerConfiguration() {
-        viewModelScope.launch {
-            settingsRepository.setServerPortAndHost(
-                port = _state.value.serverPort.toInt(),
-                host = _state.value.serverHost
-            ).collect { either ->
-                either.onRight { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }.onLeft { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }
-            }
-        }
-    }
-
     private fun toggleTunnel() {
         viewModelScope.launch {
             tunnelRepository.toggle().onStart {
@@ -255,26 +286,6 @@ class MainViewModel(
             }.onCompletion {
                 _state.update { currentState ->
                     currentState.copy(isTunnelLoading = false)
-                }
-            }.collect { either ->
-                either.onRight { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }.onLeft { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }
-            }
-        }
-    }
-
-    private fun generateApiKey() {
-        viewModelScope.launch {
-            settingsRepository.generateApiKey().onStart {
-                _state.update { currentState ->
-                    currentState.copy(isGenerateApiKeyLoading = true)
-                }
-            }.onCompletion {
-                _state.update { currentState ->
-                    currentState.copy(isGenerateApiKeyLoading = false)
                 }
             }.collect { either ->
                 either.onRight { message ->

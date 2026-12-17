@@ -20,6 +20,7 @@
     <string name="add_table">Add Table</string>
     <string name="add_field">Add Field</string>
     <string name="add_row">Add Row</string>
+    <string name="copied">Copied</string>
 
     <string name="upsert_table">Upsert Table</string>
     <string name="delete_table">Delete Table</string>

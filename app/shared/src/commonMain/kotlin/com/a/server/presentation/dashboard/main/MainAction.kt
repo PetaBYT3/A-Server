@@ -3,15 +3,18 @@ package com.a.server.presentation.dashboard.main
 import io.github.vinceglb.filekit.PlatformFile
 
 sealed interface MainAction {
-    data object ToggleServer: MainAction
-    data object ShowAndDismissServerSettingsDialog: MainAction
-    data class PortTextField(val newPort: String): MainAction
-    data class HostTextField(val newHost: String): MainAction
-    data object SaveServerConfiguration: MainAction
 
-    data object ToggleTunnel: MainAction
-
+    //Info Card Action
+    data object ToggleInfoSettingsDialog: MainAction
+    data class ServerHostTextField(val newHost: String): MainAction
+    data class ServerPortTextField(val newPort: String): MainAction
+    data class ApiKeyTextField(val newKey: String): MainAction
     data object GenerateApiKey: MainAction
+    data object SaveInfo: MainAction
+
+    data object ToggleApiKeyVisibility: MainAction
+    data object ToggleServer: MainAction
+    data object ToggleTunnel: MainAction
 
     //Authentication Action
     data object ShowAndDismissJwtConfigurationDialog: MainAction
@@ -21,4 +24,7 @@ sealed interface MainAction {
     data object SaveJwtConfiguration: MainAction
 
     data class ChangeStorage(val platformFile: PlatformFile): MainAction
+
+    data class CopyText(val text: String, val message: String): MainAction
+
 }

@@ -4,6 +4,7 @@ import arrow.core.Either
 import com.a.server.core.util.buildApiKey
 import com.a.server.core.util.catchAndDispatch
 import com.a.server.data.local.preferences.SettingsApi
+import com.a.server.domain.model.server.ServerConfigurationModel
 import com.a.server.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -27,28 +29,36 @@ class SettingsRepositoryImpl(
         checkCurrentApiKey()
     }
 
-    override val serverPort: StateFlow<Int> = settingsApi.serverPort
-    override val serverHost: StateFlow<String> = settingsApi.serverHost
-
-    override fun setServerPortAndHost(
-        port: Int,
-        host: String
-    ): Flow<Either<String, String>> {
-        return flow {
-            settingsApi.setServerPort(port)
-            settingsApi.setServerHost(host)
-            emit(Either.Right("Server Configuration Saved"))
+    override fun getServerConfiguration(): Flow<Either<String, ServerConfigurationModel>> {
+        return flow<Either<String, ServerConfigurationModel>> {
+            combine(
+                settingsApi.serverHost,
+                settingsApi.serverPort,
+                settingsApi.apiKey
+            ) { host, port, key ->
+                ServerConfigurationModel(
+                    host = host,
+                    port = port,
+                    apiKey = key
+                )
+            }.collect { serverConfigurationModel ->
+                emit(Either.Right(serverConfigurationModel))
+            }
         }.catchAndDispatch()
     }
 
-    override val apiKey: Flow<String> = settingsApi.apiKey
+    override fun setServerConfiguration(serverConfigurationModel: ServerConfigurationModel): Flow<Either<String, String>> {
+        return flow {
+            settingsApi.setServerHost(serverConfigurationModel.host)
+            settingsApi.setServerPort(serverConfigurationModel.port)
+            settingsApi.setApiKey(serverConfigurationModel.apiKey)
+            emit(Either.Right("Configuration Saved"))
+        }.catchAndDispatch()
+    }
 
     override fun generateApiKey(): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
-            val newApiKey = buildApiKey()
-            settingsApi.setApiKey(newApiKey)
-
-            emit(Either.Right("New API Key Generated"))
+            emit(Either.Right(buildApiKey()))
         }.catchAndDispatch()
     }
 

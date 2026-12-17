@@ -3,14 +3,20 @@ package com.a.server.presentation.dashboard.main
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GeneratingTokens
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import aserver.app.shared.generated.resources.Res
+import aserver.app.shared.generated.resources.api_key
 import aserver.app.shared.generated.resources.audience
 import aserver.app.shared.generated.resources.host
 import aserver.app.shared.generated.resources.issuer
@@ -18,6 +24,8 @@ import aserver.app.shared.generated.resources.port
 import aserver.app.shared.generated.resources.secret
 import aserver.app.shared.generated.resources.settings
 import com.a.server.presentation.ui.SimpleAlertDialog
+import com.a.server.presentation.ui.filterIpInput
+import com.a.server.presentation.ui.filterPortInput
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -26,15 +34,15 @@ fun MainDialog(
     onAction: (MainAction) -> Unit
 ) {
     SimpleAlertDialog(
-        visible = state.isServerSettingsDialogVisible,
+        visible = state.isInfoSettingsDialogVisible,
         icon = Icons.Rounded.Settings,
         title = stringResource(Res.string.settings),
         confirmButton = {
-            onAction(MainAction.SaveServerConfiguration)
-            onAction(MainAction.ShowAndDismissServerSettingsDialog)
+            onAction(MainAction.SaveInfo)
+            onAction(MainAction.ToggleInfoSettingsDialog)
         },
         dismissButton = {
-            onAction(MainAction.ShowAndDismissServerSettingsDialog)
+            onAction(MainAction.ToggleInfoSettingsDialog)
         }
     ) {
         Column(
@@ -43,16 +51,38 @@ fun MainDialog(
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.serverHost,
-                onValueChange = { onAction(MainAction.HostTextField(it)) },
-                label = { Text(text = stringResource(Res.string.host)) }
+                value = state.serverConfigurationToEdit.host,
+                onValueChange = { onAction(MainAction.ServerHostTextField(filterIpInput(it))) },
+                label = { Text(text = stringResource(Res.string.host)) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
+                singleLine = true
             )
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.serverPort,
-                onValueChange = { onAction(MainAction.PortTextField(it)) },
-                label = { Text(text = stringResource(Res.string.port)) }
+                value = state.serverConfigurationToEdit.port.toString(),
+                onValueChange = { onAction(MainAction.ServerPortTextField(filterPortInput(it))) },
+                label = { Text(text = stringResource(Res.string.port)) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
+                singleLine = true
+            )
+            TextField(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                value = state.serverConfigurationToEdit.apiKey,
+                onValueChange = { onAction(MainAction.ApiKeyTextField(it)) },
+                label = { Text(text = stringResource(Res.string.api_key)) },
+                trailingIcon = {
+                    IconButton(
+                        onClick = { onAction(MainAction.GenerateApiKey) },
+                        content = { Icon(Icons.Rounded.GeneratingTokens, null) }
+                    )
+                },
+                singleLine = true
             )
         }
     }
