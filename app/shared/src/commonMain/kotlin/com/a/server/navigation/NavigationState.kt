@@ -23,6 +23,7 @@ class NavigationState {
                 backStack.add(navigationKey)
                 updateTopLevel(navigationKey)
             }
+            NavigationKey.ApiListScreen,
             NavigationKey.AuthenticationList,
             NavigationKey.TableListScreen,
             NavigationKey.FolderListScreen -> {
@@ -47,6 +48,18 @@ class NavigationState {
         )
 
         if (backStack.last()::class in detailCategory) {
+            backStack[backStack.lastIndex] = navigationKey
+        } else {
+            backStack.add(navigationKey)
+        }
+    }
+
+    fun replaceCurrent(navigationKey: NavigationKey) {
+        backStack[backStack.lastIndex] = navigationKey
+    }
+
+    fun replaceCurrentIfSame(navigationKey: NavigationKey) {
+        if (backStack.last()::class == navigationKey::class) {
             backStack[backStack.lastIndex] = navigationKey
         } else {
             backStack.add(navigationKey)

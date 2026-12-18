@@ -131,10 +131,8 @@ class StorageRepositoryImpl(
     override fun getFiles(folderName: String): Flow<Either<String, List<FileModel>>> {
         return flow<Either<String, List<FileModel>>> {
             val storagePath = settingsRepository.storagePath.first()
-            val serverHost = settingsRepository.serverHost.first()
-            val serverPort = settingsRepository.serverPort.first()
 
-            val localDirectUrl = "https://$serverHost:$serverPort/$folderName"
+            val localDirectUrl = ""
 
             val fileList = File(storagePath, folderName).listFiles().toSortedFileModel(
                 localDirectUrl = localDirectUrl,
@@ -148,10 +146,8 @@ class StorageRepositoryImpl(
     override fun getFile(filePath: String): Flow<Either<String, FileModel>> {
         return flow<Either<String, FileModel>> {
             val storagePath = settingsRepository.storagePath.first()
-            val serverHost = settingsRepository.serverHost.first()
-            val serverPort = settingsRepository.serverPort.first()
 
-            val localDirectUrl = "https://$serverHost:$serverPort/$filePath"
+            val localDirectUrl = ""
 
             val file = File(storagePath, filePath).toFileModel(
                 localDirectUrl = localDirectUrl,

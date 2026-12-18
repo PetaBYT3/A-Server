@@ -34,6 +34,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowWidthSizeClass
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.auth_select
+import aserver.app.shared.generated.resources.documentation_select
 import aserver.app.shared.generated.resources.folder_select
 import aserver.app.shared.generated.resources.table_select
 import com.a.server.navigation.scene.ListDetailScene
@@ -48,6 +49,8 @@ import com.a.server.presentation.database.executesql.DatabaseExecuteSqlScreen
 import com.a.server.presentation.database.scheme.DatabaseSchemeScreen
 import com.a.server.presentation.database.tabledetail.TableDetailScreen
 import com.a.server.presentation.database.tablelist.TableListScreen
+import com.a.server.presentation.documentation.apidetail.ApiDetailScreen
+import com.a.server.presentation.documentation.apilist.ApiListScreen
 import com.a.server.presentation.storage.filedetail.FileDetailScreen
 import com.a.server.presentation.storage.filelist.FileListScreen
 import com.a.server.presentation.storage.folderlist.FolderListScreen
@@ -213,6 +216,20 @@ fun NavigationRoot(
                             entry<NavigationKey.FileDetailScreen>(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { FileDetailScreen(it.filePath) }
+                            )
+
+                            //Documentation
+                            entry<NavigationKey.ApiListScreen>(
+                                metadata = ListDetailScene.listPane {
+                                    DetailPlaceholder(
+                                        message = stringResource(Res.string.documentation_select)
+                                    )
+                                },
+                                content = { ApiListScreen() }
+                            )
+                            entry<NavigationKey.ApiDetailScreen>(
+                                metadata = ListDetailScene.detailPane(),
+                                content = { ApiDetailScreen(it.api) }
                             )
                         },
                         transitionSpec = {

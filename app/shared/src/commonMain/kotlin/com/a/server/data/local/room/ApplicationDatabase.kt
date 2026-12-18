@@ -5,6 +5,7 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import com.a.server.data.local.room.authentication.AuthenticationDao
 import com.a.server.data.local.room.authentication.AuthenticationEntity
+import com.a.server.data.local.room.call.CallDao
 import com.a.server.data.local.room.field.FieldDao
 import com.a.server.data.local.room.field.FieldEntity
 import com.a.server.data.local.room.storage.FolderDao
@@ -22,7 +23,7 @@ import com.a.server.data.local.room.token.SessionTokenEntity
         FieldEntity::class,
         FolderEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @ColumnTypeConverters(
@@ -32,6 +33,7 @@ import com.a.server.data.local.room.token.SessionTokenEntity
 )
 abstract class ApplicationDatabase: RoomDatabase() {
 
+    abstract val callDao: CallDao
     abstract val authenticationDao: AuthenticationDao
     abstract val sessionTokenDao: SessionTokenDao
     abstract val tableDao: TableDao

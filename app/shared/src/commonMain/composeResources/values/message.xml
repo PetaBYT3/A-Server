@@ -15,6 +15,7 @@
     <string name="auth_select">Select authentication.</string>
     <string name="table_select">Select table.</string>
     <string name="folder_select">Select folder.</string>
+    <string name="documentation_select">Select documentation.</string>
 
     <string name="create_folder">Create Folder</string>
 </resources>

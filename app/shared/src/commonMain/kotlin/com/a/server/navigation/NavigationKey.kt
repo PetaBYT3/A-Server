@@ -1,10 +1,12 @@
 package com.a.server.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.a.server.domain.model.documentation.Api
 import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface NavigationKey: NavKey {
+
     //Dashboard
     @Serializable
     data object DashboardMain: NavigationKey
@@ -47,4 +49,13 @@ sealed interface NavigationKey: NavKey {
 
     @Serializable
     data class FileDetailScreen(val filePath: String): NavigationKey
+
+
+    //Documentation
+    @Serializable
+    data object ApiListScreen: NavigationKey
+
+    @Serializable
+    data class ApiDetailScreen(val api: Api): NavigationKey
+
 }

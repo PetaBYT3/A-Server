@@ -71,7 +71,7 @@ class AuthenticationController(
                     }
                 }
 
-                post("/signin") {
+                post("/sign-in") {
                     val request = call.receive<AuthenticationRequest>()
 
                     authenticationRepository.signIn(
@@ -98,7 +98,7 @@ class AuthenticationController(
                     }
                 }
 
-                post("/signup") {
+                post("/sign-up") {
                     val request = call.receive<AuthenticationRequest>()
 
                     authenticationRepository.signUp(

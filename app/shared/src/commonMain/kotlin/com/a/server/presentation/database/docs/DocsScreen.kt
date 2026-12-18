@@ -31,7 +31,7 @@ import com.a.server.data.local.server.response.BasicResponse
 import com.a.server.data.local.server.response.DataResponse
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.DocsItem
-import com.a.server.presentation.ui.appSegmentedListItemColors
+import com.a.server.presentation.ui.appBaseSegmentedListItemColor
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -60,7 +60,7 @@ private fun Content() {
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(0, 4),
                     content = { Text(text = "database/get") },
                     trailingContent = {
@@ -72,7 +72,7 @@ private fun Content() {
                     }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(1, 4),
                     content = { Text(text = stringResource(Res.string.request)) },
                     supportingContent = {
@@ -96,7 +96,7 @@ private fun Content() {
                     }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(2, 4),
                     content = { Text(text = stringResource(Res.string.response)) },
                     supportingContent = {
@@ -134,7 +134,7 @@ private fun Content() {
                     trailingContent = { Text(text = stringResource(Res.string.relation_true)) }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(3, 4),
                     content = { Text(text = stringResource(Res.string.body)) },
                     supportingContent = {
@@ -172,7 +172,7 @@ private fun Content() {
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(0, 3),
                     content = { Text(text = "database/upsert") },
                     trailingContent = {
@@ -184,7 +184,7 @@ private fun Content() {
                     }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(1, 3),
                     content = { Text(text = stringResource(Res.string.request)) },
                     supportingContent = {
@@ -217,7 +217,7 @@ private fun Content() {
                     }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(2, 3),
                     content = { Text(text = stringResource(Res.string.response)) },
                     supportingContent = {
@@ -242,7 +242,7 @@ private fun Content() {
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(0, 3),
                     content = { Text(text = "database/delete") },
                     trailingContent = {
@@ -254,7 +254,7 @@ private fun Content() {
                     }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(1, 3),
                     content = { Text(text = stringResource(Res.string.request)) },
                     supportingContent = {
@@ -283,7 +283,7 @@ private fun Content() {
                     }
                 )
                 SegmentedListItem(
-                    colors = appSegmentedListItemColors(),
+                    colors = appBaseSegmentedListItemColor(),
                     shapes = appSegmentedListItemShape(2, 3),
                     content = { Text(text = stringResource(Res.string.response)) },
                     supportingContent = {

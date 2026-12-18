@@ -12,8 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 @Composable
-fun appSegmentedListItemColors(
+fun appBaseSegmentedListItemColor(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh
+): ListItemColors {
+    return ListItemDefaults.segmentedColors(
+        containerColor = containerColor
+    )
+}
+
+@Composable
+fun appHighSegmentedListItemColor(
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest
 ): ListItemColors {
     return ListItemDefaults.segmentedColors(
         containerColor = containerColor

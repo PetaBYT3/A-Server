@@ -22,6 +22,20 @@
     <string name="add_row">Add Row</string>
     <string name="copied">Copied</string>
 
+    <string name="authenticate">Current Auth</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="sign_in">Sign In</string>
+    <string name="change_password">Change Password</string>
+
+    <string name="get_data">Get Data</string>
+    <string name="upsert_data">Upsert Data</string>
+    <string name="delete_data">Delete Data</string>
+    <string name="execute_sql">Execute SQL</string>
+
+    <string name="download_file">Download File</string>
+    <string name="upload_file">Upload File</string>
+    <string name="delete_file">Delete File</string>
+
     <string name="upsert_table">Upsert Table</string>
     <string name="delete_table">Delete Table</string>
 

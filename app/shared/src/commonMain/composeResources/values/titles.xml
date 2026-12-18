@@ -11,6 +11,7 @@
     <string name="authentication">Authentication</string>
     <string name="database">Database</string>
     <string name="storage">Storage</string>
+    <string name="documentation">Documentation</string>
 
     <string name="local_base_url">Local Base URL</string>
     <string name="server_not_started">Server Not Started</string>
@@ -70,7 +71,9 @@
 
     <string name="not_available">N/A</string>
 
-    <string name="documentation">Documentation</string>
+    <string name="request_header">Request Header</string>
+    <string name="request_body">Request Body</string>
+    <string name="response_body">Response Body</string>
     <string name="header">Header</string>
     <string name="x_api_key">X-API-Key: &lt;Your Key&gt;</string>
     <string name="authorization">Authorization: Bearer &lt;User Token&gt;</string>

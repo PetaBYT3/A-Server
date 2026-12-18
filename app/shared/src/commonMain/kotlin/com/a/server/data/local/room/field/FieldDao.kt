@@ -6,9 +6,11 @@ import androidx.room3.Upsert
 
 @Dao
 interface FieldDao {
+
     @Upsert
     suspend fun upsert(fieldEntities: List<FieldEntity>)
 
     @Query("DELETE FROM field WHERE id IN (:ids)")
     suspend fun delete(ids: List<String>)
+
 }
