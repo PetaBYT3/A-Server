@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface CallDao {
 
-    @Query("SELECT * FROM call")
+    @Query("SELECT * FROM call ORDER BY timeStamp DESC")
     fun getCalls(): Flow<List<CallEntity>>
 
     @Upsert

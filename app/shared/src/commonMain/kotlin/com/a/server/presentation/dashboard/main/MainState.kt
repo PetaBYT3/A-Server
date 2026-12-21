@@ -1,6 +1,7 @@
 package com.a.server.presentation.dashboard.main
 
 import com.a.server.domain.model.authentication.JwtConfigurationModel
+import com.a.server.domain.model.dashboard.CallModel
 import com.a.server.domain.model.server.ServerConfigurationModel
 import com.a.server.domain.model.server.ServerModel
 import com.a.server.domain.model.storage.StorageModel
@@ -27,5 +28,7 @@ data class MainState(
     val totalTable: Int = 0,
 
     //Storage Card State
-    val storageState: StorageModel = StorageModel()
+    val storageState: StorageModel = StorageModel(),
+
+    val calls: List<CallModel> = emptyList()
 )

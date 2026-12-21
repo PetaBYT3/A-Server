@@ -7,7 +7,7 @@ import io.ktor.server.request.header
 import io.ktor.server.response.respond
 
 class ApiKeyConfig {
-    var headerName: String = "API-Key"
+    var headerName: String = "X-API-Key"
     lateinit var expectedKeyProvider: suspend () -> String
 }
 
@@ -20,18 +20,11 @@ val apiKeyPlugin = createApplicationPlugin(
 
     onCall { pipeLineCall ->
         val incomingKey = pipeLineCall.request.header(headerName)?.trim()
-            ?: pipeLineCall.request.header("Authorization")
-            ?.takeIf { it.startsWith("Bearer", ignoreCase = true) }
-            ?.substringAfter(" ")
-            ?.trim()
 
         if (incomingKey.isNullOrEmpty()) {
             pipeLineCall.respond(
                 status = HttpStatusCode.Unauthorized,
-                message = BasicResponse(
-                    success = false,
-                    message = "API Key Required"
-                )
+                message = ""
             )
             return@onCall
         }

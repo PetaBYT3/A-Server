@@ -25,11 +25,11 @@ fun SimpleTextFieldSearchBar(
     onQueryChange: (String) -> Unit,
     trailingIcon: @Composable (() -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
-    textStyle: TextStyle = MaterialTheme.typography.bodyMedium
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge
 ) {
     TextField(
         modifier = modifier
-            .height(48.dp),
+            .height(55.dp),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

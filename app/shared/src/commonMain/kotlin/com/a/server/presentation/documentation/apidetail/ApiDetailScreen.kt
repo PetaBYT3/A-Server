@@ -11,10 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Card
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -27,12 +26,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.authenticate
 import aserver.app.shared.generated.resources.authorization
 import aserver.app.shared.generated.resources.method_get
-import aserver.app.shared.generated.resources.not_available
 import aserver.app.shared.generated.resources.note
 import aserver.app.shared.generated.resources.request_body
 import aserver.app.shared.generated.resources.request_header
@@ -43,8 +42,11 @@ import com.a.server.data.local.server.response.CurrentResponse
 import com.a.server.domain.model.documentation.Api
 import com.a.server.domain.model.documentation.ApiCategory
 import com.a.server.domain.model.documentation.ApiModel
-import com.a.server.domain.model.documentation.ResponseBodyModel
+import com.a.server.domain.model.documentation.RequestResponseModel
+import com.a.server.domain.model.documentation.RequestSection
+import com.a.server.domain.model.documentation.ResponseSection
 import com.a.server.presentation.ui.appBaseSegmentedListItemColor
+import com.a.server.presentation.ui.appPrimaryCardColor
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import com.a.server.presentation.util.UiIcon
 import org.jetbrains.compose.resources.stringResource
@@ -75,31 +77,34 @@ private fun Content(
     Column(
         modifier = Modifier
             .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        Card(
             modifier = Modifier
-                .height(48.5.dp)
+                .height(55.dp)
                 .padding(start = 15.dp, end = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            colors = appPrimaryCardColor()
         ) {
-            Icon(Icons.Rounded.Link, null)
-            Text(
-                text = state.api.route,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-            )
-            Badge(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                content = { Text(text = stringResource(state.api.method)) }
-            )
+                    .fillMaxSize()
+                    .padding(start = 15.dp, end = 15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = state.api.route,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
+                )
+                Badge(
+                    content = { Text(text = state.api.method) }
+                )
+            }
         }
         LazyColumn(
             modifier = Modifier
@@ -107,60 +112,97 @@ private fun Content(
             contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 15.dp),
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            item("requestItem") {
+            itemsIndexed(
+                items = state.api.requests,
+                key = { _, _ -> ULID.randomULID() }
+            ) { index, requestResponseModel ->
                 Column(
                     modifier = Modifier
                         .animateItem(),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
-                    SegmentedListItem(
-                        colors = appBaseSegmentedListItemColor(),
-                        shapes = appSegmentedListItemShape(0, 2),
-                        content = { Text(text = stringResource(Res.string.request_header)) },
-                        supportingContent = {
-                            Column {
-                                state.api.requestHeader.fastForEach { header ->
-                                    Text(text = stringResource(header))
-                                }
+                    val existSection = buildList {
+                        add(RequestSection.HEADER)
+                        if (requestResponseModel.body != null) {
+                            add(RequestSection.BODY)
+                        }
+                        if (requestResponseModel.note != null) {
+                            add(RequestSection.NOTE)
+                        }
+                    }
+
+                    existSection.fastForEachIndexed { index, section ->
+                        when (section) {
+                            RequestSection.HEADER -> {
+                                SegmentedListItem(
+                                    colors = appBaseSegmentedListItemColor(),
+                                    shapes = appSegmentedListItemShape(index, existSection.size),
+                                    content = { Text(text = stringResource(Res.string.request_header)) },
+                                    supportingContent = {
+                                        Column {
+                                            requestResponseModel.header.fastForEach { header ->
+                                                Text(text = header)
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                            RequestSection.BODY -> {
+                                SegmentedListItem(
+                                    colors = appBaseSegmentedListItemColor(),
+                                    shapes = appSegmentedListItemShape(index, existSection.size),
+                                    content = { Text(text = stringResource(Res.string.request_body)) },
+                                    supportingContent = { Text(text = requestResponseModel.body.orEmpty()) }
+                                )
+                            }
+                            RequestSection.NOTE -> {
+                                SegmentedListItem(
+                                    colors = appBaseSegmentedListItemColor(),
+                                    shapes = appSegmentedListItemShape(index, existSection.size),
+                                    content = { Text(text = stringResource(Res.string.note)) },
+                                    supportingContent = { Text(text = requestResponseModel.note.orEmpty()) }
+                                )
                             }
                         }
-                    )
-                    SegmentedListItem(
-                        colors = appBaseSegmentedListItemColor(),
-                        shapes = appSegmentedListItemShape(1, 2),
-                        content = { Text(text = stringResource(Res.string.request_body)) },
-                        supportingContent = {
-                            Text(text = state.api.requestBody ?: stringResource(Res.string.not_available))
-                        }
-                    )
+                    }
                 }
             }
             itemsIndexed(
-                items = state.api.responseBody,
+                items = state.api.responses,
                 key = { _, _ -> ULID.randomULID() }
-            ) { index, responseBody ->
+            ) { index, requestResponseModel ->
                 Column(
                     modifier = Modifier
                         .animateItem(),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
-                    if (responseBody.note != null) {
-                        SegmentedListItem(
-                            colors = appBaseSegmentedListItemColor(),
-                            shapes = appSegmentedListItemShape(0, 2),
-                            content = { Text(text = stringResource(Res.string.note)) },
-                            supportingContent = { Text(text = stringResource(responseBody.note)) }
-                        )
+                    val existSection = buildList {
+                        add(ResponseSection.BODY)
+                        if (requestResponseModel.note != null) {
+                            add(ResponseSection.NOTE)
+                        }
                     }
-                    SegmentedListItem(
-                        colors = appBaseSegmentedListItemColor(),
-                        shapes = appSegmentedListItemShape(
-                            index = if (responseBody.note != null) 1 else 0,
-                            count = if (responseBody.note != null) 2 else 1
-                        ),
-                        content = { Text(text = stringResource(Res.string.response_body)) },
-                        supportingContent = { Text(text = responseBody.responseBody) }
-                    )
+
+                    existSection.fastForEachIndexed { index, section ->
+                        when (section) {
+                            ResponseSection.BODY -> {
+                                SegmentedListItem(
+                                    colors = appBaseSegmentedListItemColor(),
+                                    shapes = appSegmentedListItemShape(index, existSection.size),
+                                    content = { Text(text = stringResource(Res.string.response_body)) },
+                                    supportingContent = { Text(text = requestResponseModel.body.orEmpty()) }
+                                )
+                            }
+                            ResponseSection.NOTE -> {
+                                SegmentedListItem(
+                                    colors = appBaseSegmentedListItemColor(),
+                                    shapes = appSegmentedListItemShape(index, existSection.size),
+                                    content = { Text(text = stringResource(Res.string.note)) },
+                                    supportingContent = { Text(text = requestResponseModel.note.orEmpty()) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -175,17 +217,21 @@ private fun Preview() {
             api = ApiModel(
                 category = ApiCategory.AUTHENTICATION,
                 api = Api.CURRENT,
-                title = Res.string.authenticate,
+                title = stringResource(Res.string.authenticate),
                 icon = UiIcon.Vector(Icons.Rounded.Lock),
                 route = "/authentication/current",
-                method = Res.string.method_get,
-                requestHeader = listOf(
-                    Res.string.x_api_key,
-                    Res.string.authorization
+                method = stringResource(Res.string.method_get),
+                requests = listOf(
+                    RequestResponseModel(
+                        header = listOf(
+                            stringResource(Res.string.x_api_key),
+                            stringResource(Res.string.authorization)
+                        )
+                    )
                 ),
-                responseBody = listOf(
-                    ResponseBodyModel(
-                        responseBody = CurrentResponse(
+                responses = listOf(
+                    RequestResponseModel(
+                        body = CurrentResponse(
                             success = true,
                             message = "Authenticated",
                             id = "132",

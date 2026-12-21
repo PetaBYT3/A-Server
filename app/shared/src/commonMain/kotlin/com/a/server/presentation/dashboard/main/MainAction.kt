@@ -27,4 +27,7 @@ sealed interface MainAction {
 
     data class CopyText(val text: String, val message: String): MainAction
 
+    //Call Log
+    data class DeleteCallLog(val id: String): MainAction
+
 }

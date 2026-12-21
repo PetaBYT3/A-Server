@@ -22,9 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
-import aserver.app.shared.generated.resources.table_24
 import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.FieldModel
 import com.a.server.domain.model.sqlite.FieldRole
@@ -53,12 +53,10 @@ import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.database.tabledetail.component.Cell
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
-import com.a.server.presentation.ui.IconButtonGroupSplit
-import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.UniversalHorizontalScrollStateScrollbar
+import com.a.server.presentation.ui.appPrimaryCardColor
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -106,36 +104,36 @@ private fun Content(
         Column(
             modifier = Modifier
                 .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(15.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
+            Card(
                 modifier = Modifier
-                    .height(48.5.dp)
+                    .height(55.dp)
                     .padding(start = 15.dp, end = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                colors = appPrimaryCardColor()
             ) {
-                Icon(vectorResource(Res.drawable.table_24), null)
-                Spacer(
+                Row(
                     modifier = Modifier
-                        .width(10.dp)
-                )
-                Text(
-                    text = tableName,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(
-                    modifier = Modifier
-                        .weight(1f)
-                )
-                IconButtonGroupSplit {
-                    FilledTonalIconButton(
+                        .fillMaxSize()
+                        .padding(start = 15.dp, end = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = tableName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(
+                        modifier = Modifier
+                            .weight(1f)
+                    )
+                    IconButton(
                         onClick = { onAction(TableDetailAction.ShowUpsertRowDialog("")) },
-                        shape = IconButtonGroupSplitDefaults.LeadingShape,
                         content = { Icon(Icons.Rounded.Add, null) }
                     )
-                    FilledTonalIconButton(
+                    IconButton(
                         onClick = { onAction(TableDetailAction.DeleteRowDialog) },
-                        shape = IconButtonGroupSplitDefaults.TrailingShape,
                         content = { Icon(Icons.Rounded.Remove, null) },
                         enabled = state.selectedRows.isNotEmpty()
                     )

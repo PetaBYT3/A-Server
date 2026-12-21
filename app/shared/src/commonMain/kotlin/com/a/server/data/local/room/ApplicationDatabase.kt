@@ -6,6 +6,7 @@ import androidx.room3.RoomDatabase
 import com.a.server.data.local.room.authentication.AuthenticationDao
 import com.a.server.data.local.room.authentication.AuthenticationEntity
 import com.a.server.data.local.room.call.CallDao
+import com.a.server.data.local.room.call.CallEntity
 import com.a.server.data.local.room.field.FieldDao
 import com.a.server.data.local.room.field.FieldEntity
 import com.a.server.data.local.room.storage.FolderDao
@@ -17,13 +18,14 @@ import com.a.server.data.local.room.token.SessionTokenEntity
 
 @Database(
     entities = [
+        CallEntity::class,
         AuthenticationEntity::class,
         SessionTokenEntity::class,
         TableEntity::class,
         FieldEntity::class,
         FolderEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 @ColumnTypeConverters(

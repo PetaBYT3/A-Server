@@ -21,7 +21,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun appCardColor(): CardColors {
+fun appPrimaryCardColor(): CardColors {
+    return CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
+}
+
+@Composable
+fun appSurfaceCardColor(): CardColors {
     return CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
@@ -36,7 +44,7 @@ fun MessageCard(
 ) {
     Card(
         modifier = modifier,
-        colors = appCardColor()
+        colors = appSurfaceCardColor()
     ) {
         Column(
             modifier = Modifier

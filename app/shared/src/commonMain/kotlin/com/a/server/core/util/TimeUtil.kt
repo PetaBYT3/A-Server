@@ -4,6 +4,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
+private val shortMonths = arrayOf(
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+)
+
 fun Long?.toFormattedDuration(): String {
     if (this == null || this <= 0) {
         return "00:00:00, 00 Days"
@@ -24,20 +29,34 @@ fun Long?.toFormattedDuration(): String {
     return "$formattedHours:$formattedMinutes:$formattedSeconds, $formattedDays Days"
 }
 
-fun Long?.toFormattedDate(timeZone: TimeZone = TimeZone.currentSystemDefault()): String {
+fun Long?.toFormattedDate(
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): String {
     if (this == null) {
         return "Unknown"
     }
 
     val localDateTime = Instant.fromEpochMilliseconds(this).toLocalDateTime(timeZone)
-    val shortMonths = arrayOf(
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    )
-
     val monthName = shortMonths[localDateTime.monthNumber - 1]
     val day = localDateTime.dayOfMonth.toString().padStart(2, '0')
     val year = localDateTime.year
 
     return "$monthName $day $year"
+}
+
+fun Long?.toFormattedDateTime(
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): String {
+    if (this == null) {
+        return "Unknown"
+    }
+
+    val localDateTime = Instant.fromEpochMilliseconds(this).toLocalDateTime(timeZone)
+    val monthName = shortMonths[localDateTime.monthNumber - 1]
+    val day = localDateTime.dayOfMonth.toString().padStart(2, '0')
+    val year = localDateTime.year
+    val hour = localDateTime.hour.toString().padStart(2, '0')
+    val minute = localDateTime.minute.toString().padStart(2, '0')
+
+    return "$monthName $day $year $hour:$minute"
 }

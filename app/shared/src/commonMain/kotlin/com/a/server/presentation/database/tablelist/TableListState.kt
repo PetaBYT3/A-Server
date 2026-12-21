@@ -3,8 +3,8 @@ package com.a.server.presentation.database.tablelist
 import com.a.server.domain.model.sqlite.TableWithFieldsModel
 
 data class TableListState(
-    val isSearchVisible: Boolean = false,
-    val searchKey: String = "",
+    val isSearchTextFieldVisible: Boolean = false,
+    val searchQuery: String = "",
 
     val isUpsertTableDialogVisible: Boolean = false,
     val tableToUpsert: TableWithFieldsModel = TableWithFieldsModel.createPrimaryState(),

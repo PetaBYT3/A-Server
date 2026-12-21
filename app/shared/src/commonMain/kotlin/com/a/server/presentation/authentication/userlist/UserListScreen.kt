@@ -1,28 +1,26 @@
 package com.a.server.presentation.authentication.userlist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,21 +31,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
-import aserver.app.shared.generated.resources.delete
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
 import aserver.app.shared.generated.resources.search
-import aserver.app.shared.generated.resources.users_delete_confirm
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
-import com.a.server.presentation.ui.DirectionalAnimatedVisibility
-import com.a.server.presentation.ui.IconButtonGroupSplit
-import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
+import com.a.server.presentation.ui.FadeAnimatedContent
 import com.a.server.presentation.ui.MessageCard
-import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
-import com.a.server.presentation.ui.VisibilityDirection
+import com.a.server.presentation.ui.appBaseSegmentedListItemColor
+import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -64,19 +58,6 @@ fun AuthenticationListScreen(
         state = state,
         onAction = viewModel::onAction
     )
-
-    SimpleAlertDialog(
-        visible = state.isDeleteDialogVisible,
-        icon = Icons.Rounded.Delete,
-        title = stringResource(Res.string.delete),
-        content = { Text(text = stringResource(Res.string.users_delete_confirm)) },
-        isCrucialAction = true,
-        confirmButton = {
-            viewModel.onAction(UserListAction.Delete)
-            viewModel.onAction(UserListAction.DeleteAlertDialog)
-        },
-        dismissButton = { viewModel.onAction(UserListAction.DeleteAlertDialog) }
-    )
 }
 
 @Composable
@@ -88,59 +69,49 @@ private fun Content(
     Column(
         modifier = Modifier
             .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
+        Box(
             modifier = Modifier
+                .height(55.dp)
                 .padding(start = 15.dp, end = 15.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButtonGroupSplit {
-                    FilledTonalIconToggleButton(
-                        checked = state.isSearchVisible,
-                        onCheckedChange = { onAction(UserListAction.SearchVisibility(it)) },
-                        shape = IconButtonGroupSplitDefaults.LeadingShape,
-                        content = { Icon(Icons.Rounded.Search, null) }
-                    )
-                    val isLastStackIsDocs = navigationState.backStack.last()::class == NavigationKey.AuthenticationDocs::class
-                    FilledTonalIconToggleButton(
-                        checked = isLastStackIsDocs,
-                        onCheckedChange = {
-                            if (!isLastStackIsDocs) {
-                                navigationState.navigateTo(NavigationKey.AuthenticationDocs)
-                            } else {
-                                navigationState.navigateBack()
+            FadeAnimatedContent(
+                targetState = state.isSearchTextFieldVisible
+            ) { animatedContentState ->
+                when (animatedContentState) {
+                    true -> {
+                        SimpleTextFieldSearchBar(
+                            modifier = Modifier
+                                .fillMaxSize(),
+                            placeholder = stringResource(Res.string.search),
+                            query = state.searchQuery,
+                            onQueryChange = { onAction(UserListAction.SearchTextField(it)) },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { onAction(UserListAction.ToggleSearchTextField) },
+                                    content = { Icon(Icons.Rounded.Close, null) }
+                                )
                             }
-                        },
-                        shape = IconButtonGroupSplitDefaults.TrailingShape,
-                        content = { Icon(Icons.Rounded.DocumentScanner, null) }
-                    )
+                        )
+                    }
+                    false -> {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(1f)
+                            )
+                            FilledTonalIconButton(
+                                onClick = { onAction(UserListAction.ToggleSearchTextField) },
+                                content = { Icon(Icons.Rounded.Search, null) }
+                            )
+                        }
+                    }
                 }
-                Spacer(
-                    modifier = Modifier
-                        .weight(1f)
-                )
-                FilledIconButton(
-                    onClick = {  },
-                    content = { Icon(Icons.Rounded.Add, null) }
-                )
-            }
-            DirectionalAnimatedVisibility(
-                visible = state.isSearchVisible,
-                direction = VisibilityDirection.Bottom
-            ) {
-                SimpleTextFieldSearchBar(
-                    modifier = Modifier
-                        .padding(top = 5.dp)
-                        .fillMaxWidth(),
-                    placeholder = stringResource(Res.string.search),
-                    query = state.searchQuery,
-                    onQueryChange = { onAction(UserListAction.SearchTextField(it)) }
-                )
             }
         }
         LazyColumn(
@@ -150,7 +121,7 @@ private fun Content(
             contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
-            if (state.isAuthenticationListLoading) {
+            if (state.isUsersLoading) {
                 item("isAuthenticationListLoading") {
                     CenterContainedLoadingIndicator(
                         modifier = Modifier
@@ -159,19 +130,19 @@ private fun Content(
                 }
                 return@LazyColumn
             }
-            if (state.isAuthenticationListError != null) {
+            if (state.isUsersError != null) {
                 item("isAuthenticationListError") {
                     MessageCard(
                         modifier = Modifier
                             .animateItem(),
                         icon = Icons.Rounded.Warning,
                         title = stringResource(Res.string.error),
-                        message = state.isAuthenticationListError
+                        message = state.isUsersError
                     )
                 }
                 return@LazyColumn
             }
-            if (state.filteredAuthenticationList.isEmpty()) {
+            if (state.filteredUsers.isEmpty()) {
                 item("authenticationListIsEmpty") {
                     MessageCard(
                         modifier = Modifier
@@ -183,28 +154,18 @@ private fun Content(
                 return@LazyColumn
             }
             itemsIndexed(
-                items = state.filteredAuthenticationList,
+                items = state.filteredUsers,
                 key = { _, authenticationUi -> authenticationUi.id }
             ) { index, authenticationUi ->
                 val targetNavigationKey = NavigationKey.AuthenticationDetail(authenticationUi.id)
                 SegmentedListItem(
                     modifier = Modifier
                         .animateItem(),
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = index,
-                        count = state.filteredAuthenticationList.size
-                    ),
-                    selected = navigationState.backStack.lastOrNull() == targetNavigationKey,
+                    colors = appBaseSegmentedListItemColor(),
+                    shapes = appSegmentedListItemShape(index, state.filteredUsers.size),
+                    selected = navigationState.backStack.last() == targetNavigationKey,
                     onClick = { navigationState.navigateToDetail(targetNavigationKey) },
-                    leadingContent = {
-                        Checkbox(
-                            checked = authenticationUi.id in state.selectedAuthenticationId,
-                            onCheckedChange = { onAction(UserListAction.Select(authenticationUi.id)) }
-                        )
-                    },
+                    leadingContent = { Icon(Icons.Rounded.Person, null) },
                     content = {
                         Text(
                             text = authenticationUi.email,

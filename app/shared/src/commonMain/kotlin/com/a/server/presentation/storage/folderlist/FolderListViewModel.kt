@@ -31,16 +31,16 @@ class FolderListViewModel(
                 either.onRight { folderModels ->
                     _state.update { currentState ->
                         currentState.copy(
-                            folderList = folderModels,
-                            isFolderListLoading = false
+                            folders = folderModels,
+                            isFoldersLoading = false
                         )
                     }
                     searchTextField("")
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
-                            isFolderListError = message,
-                            isFolderListLoading = false
+                            isFoldersError = message,
+                            isFoldersLoading = false
                         )
                     }
                 }
@@ -50,19 +50,8 @@ class FolderListViewModel(
 
     fun onAction(action: FolderListAction) {
         when (action) {
-            is FolderListAction.SearchVisibility -> {
-                _state.update { currentState ->
-                    if (action.visible) {
-                        currentState.copy(
-                            isSearchVisible = true
-                        )
-                    } else {
-                        searchTextField("")
-                        currentState.copy(
-                            isSearchVisible = false
-                        )
-                    }
-                }
+            is FolderListAction.ToggleSearchTextField -> {
+                toggleSearchTextField()
             }
             is FolderListAction.SearchTextField -> {
                 searchTextField(action.newQuery)
@@ -103,15 +92,24 @@ class FolderListViewModel(
         }
     }
 
-    private fun searchTextField(newQuery: String) {
+    private fun toggleSearchTextField() {
+        _state.update { currentState ->
+            searchTextField("")
+            currentState.copy(
+                isSearchTextFieldVisible = !currentState.isSearchTextFieldVisible
+            )
+        }
+    }
+
+    private fun searchTextField(query: String) {
         _state.update { currentState ->
             currentState.copy(
-                searchQuery = newQuery,
-                filteredFolderList = if (newQuery.isBlank()) {
-                    currentState.folderList
+                searchQuery = query,
+                filteredFolders = if (query.isBlank()) {
+                    currentState.folders
                 } else {
-                    currentState.folderList.filter { folderModel ->
-                        folderModel.name.contains(other = newQuery, ignoreCase = true)
+                    currentState.folders.filter { folderModel ->
+                        folderModel.name.contains(query, true)
                     }
                 }
             )

@@ -66,6 +66,17 @@ class NavigationState {
         }
     }
 
+    fun replaceCurrentIf(
+        targetNavigation: NavigationKey,
+        targetReplace: NavigationKey
+    ) {
+        if (backStack.last()::class == targetReplace::class) {
+            backStack[backStack.lastIndex] = targetNavigation
+        } else {
+            backStack.add(targetNavigation)
+        }
+    }
+
     fun navigateBack() {
         if (backStack.size > 1) {
             backStack.removeLastOrNull()

@@ -54,22 +54,11 @@ class TableListViewModel(
 
     fun onAction(action: TableListAction) {
         when (action) {
-            is TableListAction.SearchVisibility -> {
-                _state.update { currentState ->
-                    if (action.isVisible) {
-                        currentState.copy(
-                            isSearchVisible = true,
-                        )
-                    } else {
-                        searchTextField("")
-                        currentState.copy(
-                            isSearchVisible = false
-                        )
-                    }
-                }
+            is TableListAction.ToggleSearchTextField -> {
+                toggleSearchTextField()
             }
             is TableListAction.SearchTextField -> {
-                searchTextField(action.newKey)
+                searchTextField(action.newQuery)
             }
             TableListAction.ShowUpsertTableDialog -> {
                 _state.update { currentState ->
@@ -137,15 +126,24 @@ class TableListViewModel(
         }
     }
 
-    private fun searchTextField(key: String) {
+    private fun toggleSearchTextField() {
+        _state.update { currentState ->
+            searchTextField("")
+            currentState.copy(
+                isSearchTextFieldVisible = !currentState.isSearchTextFieldVisible
+            )
+        }
+    }
+
+    private fun searchTextField(query: String) {
         _state.update { currentState ->
             currentState.copy(
-                searchKey = key,
-                filteredTables = if (key.isBlank()) {
+                searchQuery = query,
+                filteredTables = if (query.isBlank()) {
                     currentState.tables
                 } else {
                     currentState.tables.filter { tableWithFieldsModel ->
-                        tableWithFieldsModel.table.name.contains(other = key, ignoreCase = true)
+                        tableWithFieldsModel.table.name.contains(query, true)
                     }
                 }
             )

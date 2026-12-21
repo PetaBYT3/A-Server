@@ -3,13 +3,15 @@ package com.a.server.data.repository
 import arrow.core.Either
 import com.a.server.core.manager.JobManager
 import com.a.server.core.manager.SystemManager
-import com.a.server.data.local.jwt.JwtApiImpl
 import com.a.server.data.local.preferences.SettingsApi
+import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.server.ServerEngineApi
 import com.a.server.data.local.server.controller.AuthenticationController
 import com.a.server.data.local.server.controller.DatabaseController
 import com.a.server.data.local.server.controller.StorageController
+import com.a.server.data.local.server.plugin.CallTelemetryPlugin
 import com.a.server.data.local.server.plugin.apiKeyPlugin
+import com.a.server.data.mapper.toEntity
 import com.a.server.domain.model.server.ServerModel
 import com.a.server.domain.repository.ServerRepository
 import io.ktor.server.application.install
@@ -41,7 +43,8 @@ class ServerRepositoryImpl(
     private val serverEngineApi: ServerEngineApi,
     private val authenticationController: AuthenticationController,
     private val databaseController: DatabaseController,
-    private val storageController: StorageController
+    private val storageController: StorageController,
+    private val applicationDatabase: ApplicationDatabase
 ): ServerRepository {
 
     private companion object {
@@ -72,15 +75,10 @@ class ServerRepositoryImpl(
                         expectedKeyProvider = { settingsApi.apiKey.first() }
                     }
 
-//                    install(jwtAuthPlugin) {
-//                        verifierProvider = {
-//                            JwtApiImpl(
-//                                secret = settingsApi.jwtSecret.first(),
-//                                issuer = settingsApi.jwtIssuer.first(),
-//                                audience = settingsApi.jwtAudience.first()
-//                            ).verifier
-//                        }
-//                    }
+                    install(CallTelemetryPlugin) {
+                        scope = repositoryScope
+                        upsertCall = { applicationDatabase.callDao.upsertCall(it.toEntity()) }
+                    }
 
                     routing {
                         get("/") {
@@ -88,12 +86,6 @@ class ServerRepositoryImpl(
                             call.respondText("Hello from Ktor Server running on $platformInfo")
                         }
                     }
-
-                    val jwtApi = JwtApiImpl(
-                        secret = settingsApi.jwtSecret.first(),
-                        issuer = settingsApi.jwtIssuer.first(),
-                        audience = settingsApi.jwtAudience.first()
-                    )
 
                     authenticationController.registerRoutes(this)
                     databaseController.registerRoutes(this)

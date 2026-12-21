@@ -12,6 +12,7 @@
     <string name="database">Database</string>
     <string name="storage">Storage</string>
     <string name="documentation">Documentation</string>
+    <string name="api_call">API Call</string>
 
     <string name="local_base_url">Local Base URL</string>
     <string name="server_not_started">Server Not Started</string>

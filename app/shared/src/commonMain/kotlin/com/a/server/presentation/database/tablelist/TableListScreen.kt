@@ -1,25 +1,26 @@
 package com.a.server.presentation.database.tablelist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Schema
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -42,12 +43,10 @@ import aserver.app.shared.generated.resources.table_24
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
-import com.a.server.presentation.ui.DirectionalAnimatedVisibility
-import com.a.server.presentation.ui.IconButtonGroupSplit
-import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
+import com.a.server.presentation.ui.FadeAnimatedContent
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
-import com.a.server.presentation.ui.VisibilityDirection
+import com.a.server.presentation.ui.appPrimaryIconButtonColors
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
@@ -82,78 +81,71 @@ private fun Content(
     Column(
         modifier = Modifier
             .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
+        Box(
             modifier = Modifier
+                .height(55.dp)
                 .padding(start = 15.dp, end = 15.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButtonGroupSplit {
-                    FilledTonalIconToggleButton(
-                        checked = state.isSearchVisible,
-                        onCheckedChange = { onAction(TableListAction.SearchVisibility(it)) },
-                        shape = IconButtonGroupSplitDefaults.LeadingShape,
-                        content = { Icon(Icons.Rounded.Search, null) }
-                    )
-                    val isLastStackSchema = navigationState.backStack.last()::class == NavigationKey.SchemaScreen::class
-                    FilledTonalIconToggleButton(
-                        checked = isLastStackSchema,
-                        onCheckedChange = {
-                            if (!isLastStackSchema) {
-                                navigationState.navigateTo(NavigationKey.SchemaScreen)
-                            } else {
-                                navigationState.navigateBack()
+            FadeAnimatedContent(
+                targetState = state.isSearchTextFieldVisible
+            ) { animatedContentState ->
+                when (animatedContentState) {
+                    true -> {
+                        SimpleTextFieldSearchBar(
+                            modifier = Modifier
+                                .fillMaxSize(),
+                            placeholder = stringResource(Res.string.search),
+                            query = state.searchQuery,
+                            onQueryChange = { onAction(TableListAction.SearchTextField(it)) },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { onAction(TableListAction.ToggleSearchTextField) },
+                                    content = { Icon(Icons.Rounded.Close, null) }
+                                )
                             }
-                        },
-                        shape = IconButtonGroupSplitDefaults.InnerShape,
-                        content = { Icon(Icons.Rounded.Schema, null) }
-                    )
-                    val isLastStackExecute = navigationState.backStack.last()::class == NavigationKey.ExecuteSqlScreen::class
-                    FilledTonalIconToggleButton(
-                        checked = isLastStackExecute,
-                        onCheckedChange = {
-                            if (!isLastStackExecute) {
-                                navigationState.navigateToDetail(NavigationKey.ExecuteSqlScreen)
-                            } else {
-                                navigationState.navigateBack()
-                            }
-                        },
-                        shape = IconButtonGroupSplitDefaults.InnerShape,
-                        content = { Icon(Icons.Rounded.Terminal, null) }
-                    )
-                    FilledTonalIconToggleButton(
-                        checked = false,
-                        onCheckedChange = { navigationState.navigateTo(NavigationKey.DatabaseDocumentationScreen) },
-                        shape = IconButtonGroupSplitDefaults.TrailingShape,
-                        content = { Icon(Icons.Rounded.DocumentScanner, null) }
-                    )
+                        )
+                    }
+                    false -> {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                colors = appPrimaryIconButtonColors(),
+                                onClick = { onAction(TableListAction.ShowUpsertTableDialog) },
+                                content = { Icon(Icons.Rounded.Add, null) }
+                            )
+                            IconButton(
+                                colors = appPrimaryIconButtonColors(),
+                                onClick = {
+                                    navigationState.navigateTo(NavigationKey.SchemaScreen)
+                                },
+                                content = { Icon(Icons.Rounded.Schema, null) }
+                            )
+                            IconButton(
+                                colors = appPrimaryIconButtonColors(),
+                                onClick = {
+                                    navigationState.replaceCurrentIf(
+                                        targetReplace = NavigationKey.TableDetailScreen(""),
+                                        targetNavigation = NavigationKey.ExecuteSqlScreen
+                                    )
+                                },
+                                content = { Icon(Icons.Rounded.Terminal, null) }
+                            )
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(1f)
+                            )
+                            FilledTonalIconButton(
+                                onClick = { onAction(TableListAction.ToggleSearchTextField) },
+                                content = { Icon(Icons.Rounded.Search, null) }
+                            )
+                        }
+                    }
                 }
-                Spacer(
-                    modifier = Modifier
-                        .weight(1f)
-                )
-                FilledIconButton(
-                    onClick = { onAction(TableListAction.ShowUpsertTableDialog) },
-                    content = { Icon(Icons.Rounded.Add, null) }
-                )
-            }
-            DirectionalAnimatedVisibility(
-                visible = state.isSearchVisible,
-                direction = VisibilityDirection.Bottom
-            ) {
-                SimpleTextFieldSearchBar(
-                    modifier = Modifier
-                        .padding(top = 5.dp)
-                        .fillMaxWidth(),
-                    placeholder = stringResource(Res.string.search),
-                    query = state.searchKey,
-                    onQueryChange = { onAction(TableListAction.SearchTextField(it)) }
-                )
             }
         }
         LazyColumn(
@@ -188,7 +180,7 @@ private fun Content(
                     MessageCard(
                         modifier = Modifier
                             .animateItem(),
-                        icon = Icons.Rounded.Warning,
+                        icon = Icons.Rounded.QuestionMark,
                         title = stringResource(Res.string.empty)
                     )
                 }
@@ -196,9 +188,9 @@ private fun Content(
             }
             itemsIndexed(
                 items = state.filteredTables,
-                key = { _, tableUi -> tableUi }
-            ) { index, tableModel ->
-                val targetNavigationKey = NavigationKey.TableDetailScreen(tableModel.table.name)
+                key = { _, tableWithFieldsModel -> tableWithFieldsModel.table.name }
+            ) { index, tableWithFieldsModel ->
+                val targetNavigationKey = NavigationKey.TableDetailScreen(tableWithFieldsModel.table.name)
                 SegmentedListItem(
                     modifier = Modifier
                         .animateItem(),
@@ -215,14 +207,14 @@ private fun Content(
                     },
                     content = {
                         Text(
-                            text = tableModel.table.name,
+                            text = tableWithFieldsModel.table.name,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     trailingContent = {
                         IconButton(
-                            onClick = { onAction(TableListAction.ShowDeleteTableDialog(tableModel)) },
+                            onClick = { onAction(TableListAction.ShowDeleteTableDialog(tableWithFieldsModel)) },
                             content = { Icon(Icons.Rounded.Delete, null) }
                         )
                     }

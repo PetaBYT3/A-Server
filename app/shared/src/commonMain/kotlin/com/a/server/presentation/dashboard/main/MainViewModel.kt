@@ -4,17 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.a.server.core.manager.SystemManager
 import com.a.server.domain.repository.AuthenticationRepository
+import com.a.server.domain.repository.DashboardRepository
 import com.a.server.domain.repository.DatabaseRepository
 import com.a.server.domain.repository.ServerRepository
 import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
 import com.a.server.domain.repository.TunnelRepository
 import com.a.server.navigation.NavigationEffect
+import com.a.server.navigation.NavigationEffect.ShowSnackBar
 import com.a.server.presentation.ScreenEffect
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.absolutePath
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
@@ -29,6 +32,7 @@ class MainViewModel(
     private val authenticationRepository: AuthenticationRepository,
     private val databaseRepository: DatabaseRepository,
     private val storageRepository: StorageRepository,
+    private val dashboardRepository: DashboardRepository,
     private val screenEffect: ScreenEffect
 ): ViewModel() {
 
@@ -44,6 +48,7 @@ class MainViewModel(
         getJwtConfiguration()
         getTotalTable()
         getStorageState()
+        getCalls()
     }
 
     private fun getServerConfiguration() {
@@ -115,6 +120,18 @@ class MainViewModel(
             storageRepository.storageState.collect { storageModel ->
                 _state.update { currentState ->
                     currentState.copy(storageState = storageModel)
+                }
+            }
+        }
+    }
+
+    private fun getCalls() {
+        viewModelScope.launch {
+            dashboardRepository.getCalls().collect { either ->
+                either.onRight { callModels ->
+                    _state.update { currentState ->
+                        currentState.copy(calls = callModels)
+                    }
                 }
             }
         }
@@ -220,11 +237,16 @@ class MainViewModel(
             is MainAction.CopyText -> {
                 viewModelScope.launch {
                     systemManager.copyText(action.text)
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(action.message))
+                    screenEffect.sendEffect(ShowSnackBar(action.message))
                 }
+            }
+
+            is MainAction.DeleteCallLog -> {
+                deleteCallLog(action.id)
             }
         }
     }
+
     private fun generateApiKey() {
         viewModelScope.launch {
             settingsRepository.generateApiKey().collect { either ->
@@ -322,6 +344,14 @@ class MainViewModel(
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
                 }
             }
+        }
+    }
+
+    private fun deleteCallLog(id: String) {
+        viewModelScope.launch {
+            dashboardRepository.deleteCall(
+                ids = listOf(id)
+            ).collect()
         }
     }
 

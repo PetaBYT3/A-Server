@@ -1,7 +1,8 @@
 package com.a.server.presentation.storage.folderlist
 
 sealed interface FolderListAction {
-    data class SearchVisibility(val visible: Boolean): FolderListAction
+
+    data object ToggleSearchTextField: FolderListAction
     data class SearchTextField(val newQuery: String): FolderListAction
 
     data object ShowUpsertFolderDialog: FolderListAction
@@ -9,4 +10,5 @@ sealed interface FolderListAction {
     data class NewFolderName(val newName: String): FolderListAction
     data class NewFolderMaxSize(val newSize: Int): FolderListAction
     data object UpsertFolder: FolderListAction
+
 }
