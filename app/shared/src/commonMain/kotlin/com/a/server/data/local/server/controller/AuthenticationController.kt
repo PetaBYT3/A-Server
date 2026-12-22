@@ -6,7 +6,6 @@ import com.a.server.data.local.server.response.AuthenticationResponse
 import com.a.server.data.local.server.response.BasicResponse
 import com.a.server.data.local.server.response.CurrentResponse
 import com.a.server.domain.repository.AuthenticationRepository
-import com.a.server.domain.repository.DashboardRepository
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
@@ -25,8 +24,7 @@ import org.koin.core.annotation.Single
 
 @Single
 class AuthenticationController(
-    private val authenticationRepository: AuthenticationRepository,
-    private val dashboardRepository: DashboardRepository
+    private val authenticationRepository: AuthenticationRepository
 ): Controller {
 
     override fun registerRoutes(application: Application) {

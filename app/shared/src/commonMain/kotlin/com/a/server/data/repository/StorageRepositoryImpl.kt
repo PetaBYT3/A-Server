@@ -201,9 +201,14 @@ class StorageRepositoryImpl(
     override fun uploadFile(
         folderName: String,
         fileName: String,
-        byteReadChannel: ByteReadChannel
+        byteReadChannel: ByteReadChannel?
     ): Flow<Either<String, String>> {
-        return flow<Either<String, String>> {
+        return flow {
+            if (byteReadChannel == null) {
+                emit(Either.Left("No file attached"))
+                return@flow
+            }
+
             val targetFile = File(
                 settingsRepository.storagePath.first(),
                 folderName + File.separator + fileName

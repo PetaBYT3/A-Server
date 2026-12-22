@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -118,26 +119,29 @@ private fun Content(
                                 onClick = { onAction(TableListAction.ShowUpsertTableDialog) },
                                 content = { Icon(Icons.Rounded.Add, null) }
                             )
-                            IconButton(
-                                colors = appPrimaryIconButtonColors(),
-                                onClick = {
-                                    navigationState.navigateTo(NavigationKey.SchemaScreen)
-                                },
-                                content = { Icon(Icons.Rounded.Schema, null) }
-                            )
-                            IconButton(
-                                colors = appPrimaryIconButtonColors(),
-                                onClick = {
-                                    navigationState.replaceCurrentIf(
-                                        targetReplace = NavigationKey.TableDetailScreen(""),
-                                        targetNavigation = NavigationKey.ExecuteSqlScreen
-                                    )
-                                },
-                                content = { Icon(Icons.Rounded.Terminal, null) }
-                            )
                             Spacer(
                                 modifier = Modifier
                                     .weight(1f)
+                            )
+                            FilledTonalIconButton(
+                                onClick = { navigationState.navigateTo(NavigationKey.SchemaScreen) },
+                                content = { Icon(Icons.Rounded.Schema, null) }
+                            )
+                            val isLastStackExecuteSql =
+                                navigationState.backStack.last()::class == NavigationKey.ExecuteSqlScreen::class
+                            FilledTonalIconToggleButton(
+                                checked = isLastStackExecuteSql,
+                                onCheckedChange = {
+                                    if (isLastStackExecuteSql) {
+                                        navigationState.navigateBack()
+                                    } else {
+                                        navigationState.replaceCurrentIf(
+                                            targetNavigation = NavigationKey.ExecuteSqlScreen,
+                                            targetReplace = NavigationKey.TableDetailScreen("")
+                                        )
+                                    }
+                                },
+                                content = { Icon(Icons.Rounded.Terminal, null) }
                             )
                             FilledTonalIconButton(
                                 onClick = { onAction(TableListAction.ToggleSearchTextField) },

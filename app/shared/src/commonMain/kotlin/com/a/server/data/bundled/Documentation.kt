@@ -2,6 +2,7 @@ package com.a.server.data.bundled
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Storage
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.authenticate
 import aserver.app.shared.generated.resources.authorization
@@ -9,6 +10,8 @@ import aserver.app.shared.generated.resources.change_password
 import aserver.app.shared.generated.resources.database_24px
 import aserver.app.shared.generated.resources.delete_data
 import aserver.app.shared.generated.resources.delete_data_note
+import aserver.app.shared.generated.resources.delete_file
+import aserver.app.shared.generated.resources.download_file
 import aserver.app.shared.generated.resources.get_data
 import aserver.app.shared.generated.resources.method_get
 import aserver.app.shared.generated.resources.method_post
@@ -16,6 +19,7 @@ import aserver.app.shared.generated.resources.relation_false_note
 import aserver.app.shared.generated.resources.relation_true_note
 import aserver.app.shared.generated.resources.sign_in
 import aserver.app.shared.generated.resources.sign_up
+import aserver.app.shared.generated.resources.upload_file
 import aserver.app.shared.generated.resources.upsert_data
 import aserver.app.shared.generated.resources.upsert_data_note
 import aserver.app.shared.generated.resources.x_api_key
@@ -23,7 +27,10 @@ import com.a.server.core.util.toPrettyJson
 import com.a.server.data.local.server.request.AuthenticationRequest
 import com.a.server.data.local.server.request.ChangePasswordRequest
 import com.a.server.data.local.server.request.DeleteDataRequest
+import com.a.server.data.local.server.request.DeleteFileRequest
+import com.a.server.data.local.server.request.DownloadFileRequest
 import com.a.server.data.local.server.request.GetDataRequest
+import com.a.server.data.local.server.request.UploadFileRequest
 import com.a.server.data.local.server.request.UpsertDataRequest
 import com.a.server.data.local.server.response.AuthenticationResponse
 import com.a.server.data.local.server.response.BasicResponse
@@ -256,6 +263,74 @@ class Documentation {
                         body = BasicResponse(
                             success = true,
                             message = "Upsert Success"
+                        ).toPrettyJson()
+                    )
+                )
+            ),
+
+            ApiModel(
+                category = ApiCategory.STORAGE,
+                api = Api.DOWNLOAD_FILE,
+                title = getString(Res.string.download_file),
+                icon = UiIcon.Vector(Icons.Rounded.Storage),
+                route = "/storage/download",
+                method = getString(Res.string.method_get),
+                requests = listOf(
+                    RequestResponseModel(
+                        header = listOf(getString(Res.string.x_api_key)),
+                        body = DownloadFileRequest(
+                            folderName = "Image",
+                            fileName = "1.png"
+                        ).toPrettyJson()
+                    )
+                )
+            ),
+            ApiModel(
+                category = ApiCategory.STORAGE,
+                api = Api.UPLOAD_FILE,
+                title = getString(Res.string.upload_file),
+                icon = UiIcon.Vector(Icons.Rounded.Storage),
+                route = "/storage/upload",
+                method = getString(Res.string.method_post),
+                requests = listOf(
+                    RequestResponseModel(
+                        header = listOf(getString(Res.string.x_api_key)),
+                        body = UploadFileRequest(
+                            folderName = "Image",
+                            fileName = "1.png"
+                        ).toPrettyJson()
+                    )
+                ),
+                responses = listOf(
+                    RequestResponseModel(
+                        body = BasicResponse(
+                            success = true,
+                            message = "File uploaded"
+                        ).toPrettyJson()
+                    )
+                )
+            ),
+            ApiModel(
+                category = ApiCategory.STORAGE,
+                api = Api.DELETE_FILE,
+                title = getString(Res.string.delete_file),
+                icon = UiIcon.Vector(Icons.Rounded.Storage),
+                route = "/storage/delete",
+                method = getString(Res.string.method_post),
+                requests = listOf(
+                    RequestResponseModel(
+                        header = listOf(getString(Res.string.x_api_key)),
+                        body = DeleteFileRequest(
+                            folderName = "Images",
+                            files = listOf("1.png", "2.svg", "3.jpg")
+                        ).toPrettyJson()
+                    )
+                ),
+                responses = listOf(
+                    RequestResponseModel(
+                        body = BasicResponse(
+                            success = true,
+                            message = "File uploaded"
                         ).toPrettyJson()
                     )
                 )

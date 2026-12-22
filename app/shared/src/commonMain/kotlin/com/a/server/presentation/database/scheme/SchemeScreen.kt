@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,8 +57,7 @@ import com.a.server.domain.model.sqlite.Action
 import com.a.server.domain.model.sqlite.FieldRole
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.database.scheme.component.TableCard
-import com.a.server.presentation.ui.IconButtonGroupSplit
-import com.a.server.presentation.ui.IconButtonGroupSplitDefaults
+import com.a.server.presentation.ui.appPrimaryIconButtonColors
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -242,18 +242,18 @@ private fun Content(
     Column(
         modifier = Modifier
             .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(55.dp)
                 .padding(start = 15.dp, end = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Slider(
                 modifier = Modifier
-                    .fillMaxWidth(0.4f),
+                    .weight(1f),
                 value = scale,
                 onValueChange = { updateZoomFromCenter(it) },
                 valueRange = 0.4f..2.0f
@@ -262,18 +262,16 @@ private fun Content(
                 modifier = Modifier
                     .width(10.dp)
             )
-            IconButtonGroupSplit {
-                FilledTonalIconButton(
-                    onClick = { updateZoomFromCenter(scale - 0.1f) },
-                    shape = IconButtonGroupSplitDefaults.LeadingShape,
-                    content = { Icon(Icons.Rounded.Remove, null) }
-                )
-                FilledTonalIconButton(
-                    onClick = { updateZoomFromCenter(scale + 0.1f) },
-                    shape = IconButtonGroupSplitDefaults.TrailingShape,
-                    content = { Icon(Icons.Rounded.Add, null) }
-                )
-            }
+            FilledTonalIconButton(
+                colors = appPrimaryIconButtonColors(),
+                onClick = { updateZoomFromCenter(scale - 0.1f) },
+                content = { Icon(Icons.Rounded.Remove, null) }
+            )
+            FilledTonalIconButton(
+                colors = appPrimaryIconButtonColors(),
+                onClick = { updateZoomFromCenter(scale + 0.1f) },
+                content = { Icon(Icons.Rounded.Add, null) }
+            )
         }
         Box(
             modifier = Modifier

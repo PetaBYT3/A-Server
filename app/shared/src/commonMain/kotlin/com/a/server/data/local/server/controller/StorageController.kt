@@ -1,14 +1,18 @@
 package com.a.server.data.local.server.controller
 
 import com.a.server.data.local.server.request.DeleteFileRequest
+import com.a.server.data.local.server.request.DownloadFileRequest
+import com.a.server.data.local.server.request.UploadFileRequest
 import com.a.server.data.local.server.response.BasicResponse
+import com.a.server.data.mapper.toByteReadChannel
+import com.a.server.data.mapper.toJson
 import com.a.server.domain.repository.StorageRepository
 import io.ktor.http.ContentDisposition
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.request.receive
-import io.ktor.server.request.receiveChannel
+import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondFile
@@ -27,12 +31,12 @@ class StorageController(
     override fun registerRoutes(application: Application) {
         application.routing {
             route("/storage") {
-                get("/download/{path...}") {
-                    val segments = call.parameters.getAll("path")
+                get("/download") {
+                    val request = call.receive<DownloadFileRequest>()
 
                     storageRepository.downloadFile(
-                        folderName = segments?.get(0) ?: "",
-                        fileName = segments?.get(1) ?: ""
+                        folderName = request.folderName,
+                        fileName = request.fileName
                     ).first().onRight { file ->
                         call.response.header(
                             name = HttpHeaders.ContentDisposition,
@@ -53,14 +57,15 @@ class StorageController(
                     }
                 }
 
-                post("/upload/{path...}") {
-                    val segments = call.parameters.getAll("path")
-                    val channel = call.receiveChannel()
+                post("/upload") {
+                    val multipart = call.receiveMultipart()
+                    val request = multipart.toJson<UploadFileRequest>()
+                    val byteReadChannel = multipart.toByteReadChannel()
 
                     storageRepository.uploadFile(
-                        folderName = segments?.get(0) ?: "",
-                        fileName = segments?.get(1) ?: "",
-                        byteReadChannel = channel
+                        folderName = request?.folderName ?: "",
+                        fileName = request?.fileName ?: "",
+                        byteReadChannel = byteReadChannel
                     ).first().onRight { message ->
                         call.respond(
                             status = HttpStatusCode.OK,
@@ -72,7 +77,7 @@ class StorageController(
                         )
                     }.onLeft { message ->
                         call.respond(
-                            status = HttpStatusCode.NotFound,
+                            status = HttpStatusCode.BadRequest,
                             message = BasicResponse(
                                 success = false,
                                 message = message

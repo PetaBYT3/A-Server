@@ -6,10 +6,8 @@ import com.a.server.core.manager.SystemManager
 import com.a.server.domain.repository.AuthenticationRepository
 import com.a.server.domain.repository.DashboardRepository
 import com.a.server.domain.repository.DatabaseRepository
-import com.a.server.domain.repository.ServerRepository
 import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
-import com.a.server.domain.repository.TunnelRepository
 import com.a.server.navigation.NavigationEffect
 import com.a.server.navigation.NavigationEffect.ShowSnackBar
 import com.a.server.presentation.ScreenEffect
@@ -27,8 +25,6 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class MainViewModel(
     private val settingsRepository: SettingsRepository,
-    private val serverRepository: ServerRepository,
-    private val tunnelRepository: TunnelRepository,
     private val authenticationRepository: AuthenticationRepository,
     private val databaseRepository: DatabaseRepository,
     private val storageRepository: StorageRepository,
@@ -70,7 +66,7 @@ class MainViewModel(
 
     private fun getServerState() {
         viewModelScope.launch {
-            serverRepository.serverState.collect { serverModel ->
+            dashboardRepository.serverState.collect { serverModel ->
                 _state.update { currentState ->
                     currentState.copy(server = serverModel)
                 }
@@ -80,7 +76,7 @@ class MainViewModel(
 
     private fun getTunnelState() {
         viewModelScope.launch {
-            tunnelRepository.tunnelState.collect { tunnelModel ->
+            dashboardRepository.tunnelState.collect { tunnelModel ->
                 _state.update { currentState ->
                     currentState.copy(tunnel = tunnelModel)
                 }
@@ -281,7 +277,7 @@ class MainViewModel(
 
     private fun toggleServer() {
         viewModelScope.launch {
-            serverRepository.toggle().onStart {
+            dashboardRepository.toggleServer().onStart {
                 _state.update { currentState ->
                     currentState.copy(isServerLoading = true)
                 }
@@ -301,7 +297,7 @@ class MainViewModel(
 
     private fun toggleTunnel() {
         viewModelScope.launch {
-            tunnelRepository.toggle().onStart {
+            dashboardRepository.toggleTunnel().onStart {
                 _state.update { currentState ->
                     currentState.copy(isTunnelLoading = true)
                 }

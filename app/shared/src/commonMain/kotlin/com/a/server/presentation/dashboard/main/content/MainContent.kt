@@ -110,18 +110,13 @@ fun LazyListScope.mainContent(
                     }
                 }
             )
-            val localBaseUrl = "http://${state.serverConfiguration.host}:${state.serverConfiguration.port}"
             SegmentedListItem(
                 colors = appBaseSegmentedListItemColor(),
                 shapes = appSegmentedListItemShape(1, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.local_base_url)) },
                 content = {
                     Text(
-                        text = if (state.server.isRunning) {
-                            localBaseUrl
-                        } else {
-                            stringResource(Res.string.not_available)
-                        },
+                        text = state.server.url ?: stringResource(Res.string.not_available),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -130,12 +125,13 @@ fun LazyListScope.mainContent(
                     IconButton(
                         onClick = {
                             val action = MainAction.CopyText(
-                                text = localBaseUrl,
+                                text = state.server.url.orEmpty(),
                                 message = "Local base URL copied"
                             )
                             onAction(action)
                         },
-                        content = { Icon(Icons.Rounded.ContentCopy, null) }
+                        content = { Icon(Icons.Rounded.ContentCopy, null) },
+                        enabled = state.server.url != null
                     )
                 }
             )

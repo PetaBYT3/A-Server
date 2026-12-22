@@ -52,14 +52,19 @@ class TunnelRepositoryImpl(
                 send(Either.Right("Tunnel Stopped"))
                 close()
             } else {
+                println("Tunnel Log: Starting")
+
                 val binaryFile = binaryManagerApi.getCloudflarePlatformBinaryFile()
                 val port = settingsApi.serverPort.first()
                 val command = ProcessBuilder(
                     binaryFile.absolutePath,
                     "tunnel",
                     "--url",
-                    "http://localhost:$port"
-                )
+                    "http://127.0.0.1:$port"
+                ).apply {
+                    redirectErrorStream(true)
+                    environment()["GODEBUG"] = "netdns=go"
+                }
 
                 binaryFile.setExecutable(true, false)
                 tunnelProcess = command.redirectErrorStream(true).start()
@@ -68,6 +73,7 @@ class TunnelRepositoryImpl(
                     val scanner = Scanner(tunnelProcess!!.inputStream)
                     while (scanner.hasNextLine() && tunnelProcess != null) {
                         val line = scanner.nextLine()
+                        println("Tunnel Log: $line")
                         val matchResult = urlRegex.find(line)
 
                         if (matchResult != null) {

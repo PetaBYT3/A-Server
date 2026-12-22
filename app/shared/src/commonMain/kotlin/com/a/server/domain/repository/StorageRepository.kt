@@ -21,5 +21,5 @@ interface StorageRepository {
     fun getFile(filePath: String): Flow<Either<String, FileModel>>
     fun deleteFiles(folderName: String, fileNames: List<String>): Flow<Either<String, String>>
     fun downloadFile(folderName: String, fileName: String): Flow<Either<String, File>>
-    fun uploadFile(folderName: String, fileName: String, byteReadChannel: ByteReadChannel): Flow<Either<String, String>>
+    fun uploadFile(folderName: String, fileName: String, byteReadChannel: ByteReadChannel?): Flow<Either<String, String>>
 }

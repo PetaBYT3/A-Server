@@ -9,7 +9,7 @@ class BinaryManagerApiImpl(
     private val context: Context
 ): BinaryManagerApi {
     override fun getCloudflarePlatformBinaryFile(): File {
-        val binaryFile = File(context.applicationInfo.nativeLibraryDir, "libdl_cloudflare_quick_tunnel.so")
+        val binaryFile = File(context.applicationInfo.nativeLibraryDir, "libcloudflared.so")
 
         return binaryFile
     }
