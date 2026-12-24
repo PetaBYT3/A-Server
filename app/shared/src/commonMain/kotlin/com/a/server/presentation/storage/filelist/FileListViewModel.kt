@@ -2,7 +2,10 @@ package com.a.server.presentation.storage.filelist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.a.server.domain.model.storage.FileModel
 import com.a.server.domain.repository.StorageRepository
+import com.a.server.navigation.NavigationEffect
+import com.a.server.presentation.ScreenEffect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -14,17 +17,18 @@ import org.koin.core.annotation.KoinViewModel
 class FileListViewModel(
     @InjectedParam
     private val folderName: String,
-    private val storageRepository: StorageRepository
+    private val storageRepository: StorageRepository,
+    private val screenEffect: ScreenEffect
 ): ViewModel() {
     
     private val _state = MutableStateFlow(FileListState())
     val state = _state.asStateFlow()
 
     init {
-        getFileList()
+        getFiles()
     }
 
-    fun getFileList() {
+    fun getFiles() {
         viewModelScope.launch { 
             storageRepository.getFiles(
                 folderName = folderName
@@ -32,15 +36,15 @@ class FileListViewModel(
                 either.onRight { fileModels ->
                     _state.update { currentState ->
                         currentState.copy(
-                            fileList = fileModels,
-                            isFileListLoading = false
+                            files = fileModels,
+                            isFilesLoading = false
                         )
                     }
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
-                            isFileListError = message,
-                            isFileListLoading = false
+                            isFilesError = message,
+                            isFilesLoading = false
                         )
                     }
                 }
@@ -50,32 +54,59 @@ class FileListViewModel(
 
     fun onAction(action: FileListAction) {
         when (action) {
-            FileListAction.SelectAllFiles -> {
+            FileListAction.ToggleDeleteAllFileDialog -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        selectedFile = currentState.fileList
+                        isDeleteAllFileDialogVisible = !currentState.isDeleteAllFileDialogVisible
                     )
                 }
             }
-            FileListAction.UnselectAllFiles -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        selectedFile = emptyList()
-                    )
+            FileListAction.DeleteAllFile -> {
+                deleteAllFile()
+            }
+            is FileListAction.ToggleDeleteFileDialog -> {
+                toggleDeleteFileDialog(action.fileModel)
+            }
+            FileListAction.DeleteFile -> {
+                deleteFile()
+            }
+        }
+    }
+
+    private fun deleteAllFile() {
+        viewModelScope.launch {
+            storageRepository.deleteFiles(
+                folderName = folderName,
+                fileNames = _state.value.files.map { it.name }
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
                 }
             }
-            is FileListAction.SelectFile -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        selectedFile = currentState.selectedFile + action.file
-                    )
-                }
-            }
-            is FileListAction.UnselectFile -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        selectedFile = currentState.selectedFile.filterNot { it.name == action.file.name }
-                    )
+        }
+    }
+
+    private fun toggleDeleteFileDialog(file: FileModel?) {
+        _state.update { currentState ->
+            currentState.copy(
+                fileToDelete = file ?: currentState.fileToDelete,
+                isDeleteFileDialogVisible = !currentState.isDeleteFileDialogVisible
+            )
+        }
+    }
+
+    private fun deleteFile() {
+        viewModelScope.launch {
+            storageRepository.deleteFiles(
+                folderName = folderName,
+                fileNames = listOf(_state.value.fileToDelete.name)
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
                 }
             }
         }

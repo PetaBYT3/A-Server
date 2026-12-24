@@ -56,7 +56,7 @@ import com.a.server.core.util.toReadableSize
 import com.a.server.presentation.dashboard.main.MainAction
 import com.a.server.presentation.dashboard.main.MainState
 import com.a.server.presentation.ui.ToggleButtonWithLoading
-import com.a.server.presentation.ui.appBaseSegmentedListItemColor
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -73,7 +73,7 @@ fun LazyListScope.mainContent(
         ) {
             val totalData = 4
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(0, totalData),
                 leadingContent = { Icon(vectorResource(Res.drawable.host_24px), null) },
                 content = { Text(text = stringResource(Res.string.info)) },
@@ -111,7 +111,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(1, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.local_base_url)) },
                 content = {
@@ -136,7 +136,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(2, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.remote_base_url)) },
                 content = {
@@ -160,7 +160,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(3, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.api_key)) },
                 content = {
@@ -225,7 +225,7 @@ fun LazyListScope.mainContent(
         ) {
             val totalData = 4
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(0, totalData),
                 leadingContent = { Icon(Icons.Rounded.Lock, null) },
                 content = { Text(text = stringResource(Res.string.authentication)) },
@@ -239,7 +239,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(1, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.secret)) },
                 content = {
@@ -251,7 +251,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(2, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.issuer)) },
                 content = {
@@ -263,7 +263,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(3, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.audience)) },
                 content = {
@@ -284,13 +284,13 @@ fun LazyListScope.mainContent(
         ) {
             val totalData = 2
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(0, totalData),
                 leadingContent = { Icon(vectorResource(Res.drawable.database_24px), null) },
                 content = { Text(text = stringResource(Res.string.database)) }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(1, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.secret)) },
                 content = {
@@ -311,13 +311,13 @@ fun LazyListScope.mainContent(
         ) {
             val totalData = 3
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(0, totalData),
                 leadingContent = { Icon(Icons.Rounded.Storage, null) },
                 content = { Text(text = stringResource(Res.string.storage)) }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(1, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.storage_path)) },
                 content = {
@@ -329,7 +329,7 @@ fun LazyListScope.mainContent(
                 }
             )
             SegmentedListItem(
-                colors = appBaseSegmentedListItemColor(),
+                colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(2, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.used_storage)) },
                 content = {

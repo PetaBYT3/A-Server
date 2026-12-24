@@ -56,38 +56,27 @@ class FolderListViewModel(
             is FolderListAction.SearchTextField -> {
                 searchTextField(action.newQuery)
             }
-            FolderListAction.ShowUpsertFolderDialog -> {
+            is FolderListAction.ToggleUpsertFolderDialog -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        newFolderName = "",
-                        newFolderMaxSize = 50,
-                        isUpsertFolderDialogVisible = true
+                        isUpsertFolderDialogVisible = !currentState.isUpsertFolderDialogVisible
                     )
                 }
             }
-            FolderListAction.DismissUpsertFolderDialog -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        isUpsertFolderDialogVisible = false
-                    )
-                }
+            is FolderListAction.FolderNameToUpsertTextField -> {
+                folderNameToUpsertTextField(action.newName)
             }
-            is FolderListAction.NewFolderName -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        newFolderName = action.newName
-                    )
-                }
-            }
-            is FolderListAction.NewFolderMaxSize -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        newFolderMaxSize = action.newSize
-                    )
-                }
+            is FolderListAction.FolderMaxSizeToUpsertTextField -> {
+                folderMaxSizeToUpsertTextField(action.newSize)
             }
             FolderListAction.UpsertFolder -> {
-                upsertFolderList()
+                upsertFolder()
+            }
+            is FolderListAction.ToggleDeleteFolderDialog -> {
+                toggleDeleteFolderDialog(action.folder)
+            }
+            FolderListAction.DeleteFolder -> {
+                deleteFolder()
             }
         }
     }
@@ -116,15 +105,58 @@ class FolderListViewModel(
         }
     }
 
-    private fun upsertFolderList() {
+    private fun folderNameToUpsertTextField(name: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                folderToUpsert = currentState.folderToUpsert.copy(
+                    name = name
+                )
+            )
+        }
+    }
+
+    private fun folderMaxSizeToUpsertTextField(size: Int) {
+        _state.update { currentState ->
+            currentState.copy(
+                folderToUpsert = currentState.folderToUpsert.copy(
+                    maxFileSizeMegabyte = size
+                )
+            )
+        }
+    }
+
+    private fun upsertFolder() {
         viewModelScope.launch {
             storageRepository.upsertFolders(
-                folderModels = listOf(
-                    FolderModel(
-                        name = _state.value.newFolderName,
-                        maxFileSizeMegabyte = _state.value.newFolderMaxSize
-                    )
-                )
+                folderModels = listOf(_state.value.folderToUpsert)
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                    _state.update { currentState ->
+                        currentState.copy(
+                            folderToUpsert = FolderModel.createInitial()
+                        )
+                    }
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
+        }
+    }
+
+    private fun toggleDeleteFolderDialog(folder: FolderModel?) {
+        _state.update { currentState ->
+            currentState.copy(
+                folderToDelete = folder ?: currentState.folderToDelete,
+                isDeleteFolderDialogVisible = !currentState.isDeleteFolderDialogVisible
+            )
+        }
+    }
+
+    private fun deleteFolder() {
+        viewModelScope.launch {
+            storageRepository.deleteFolders(
+                folderNames = listOf(_state.value.folderToDelete.name)
             ).collect { either ->
                 either.onRight { message ->
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))

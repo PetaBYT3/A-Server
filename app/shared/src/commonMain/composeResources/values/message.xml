@@ -12,6 +12,12 @@
     <string name="row_delete_confirm">Are you sure you want to delete this row?</string>
     <string name="row_deleted">Row deleted successfully</string>
 
+    <string name="folders_delete_confirm">Are you sure you want to delete this folder?</string>
+    <string name="folder_delete">Folder deleted successfully</string>
+
+    <string name="file_delete_confirm">Are you sure you want to delete this files?</string>
+    <string name="files_delete_confirm">Are you sure you want to delete all these files?</string>
+
     <string name="auth_select">Select authentication.</string>
     <string name="table_select">Select table.</string>
     <string name="folder_select">Select folder.</string>

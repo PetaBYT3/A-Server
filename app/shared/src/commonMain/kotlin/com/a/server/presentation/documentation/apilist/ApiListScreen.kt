@@ -37,7 +37,7 @@ import com.a.server.presentation.ui.CenterContainedLoadingIndicator
 import com.a.server.presentation.ui.FadeAnimatedContent
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
-import com.a.server.presentation.ui.appBaseSegmentedListItemColor
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -144,12 +144,18 @@ private fun Content(
                 SegmentedListItem(
                     modifier = Modifier
                         .animateItem(),
-                    colors = appBaseSegmentedListItemColor(),
+                    colors = appSegmentedListItemColorBase(),
                     shapes = appSegmentedListItemShape(index, state.filteredApis.size),
                     selected = navigationState.backStack.last() == targetNavigation,
                     onClick = { navigationState.replaceCurrentIfSame(targetNavigation) },
                     leadingContent = { Icon(apiModel.icon.asIcon(), null) },
-                    content = { Text(text = apiModel.title) }
+                    content = { Text(text = apiModel.title) },
+                    trailingContent = {
+                        Spacer(
+                            modifier = Modifier
+                                .height(40.dp)
+                        )
+                    }
                 )
             }
         }

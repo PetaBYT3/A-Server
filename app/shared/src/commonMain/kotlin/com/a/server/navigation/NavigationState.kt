@@ -40,7 +40,6 @@ class NavigationState {
     fun navigateToDetail(navigationKey: NavigationKey) {
         val detailCategory = listOf(
             NavigationKey.AuthenticationDetail::class,
-            NavigationKey.AuthenticationDocs::class,
             NavigationKey.TableDetailScreen::class,
             NavigationKey.SchemaScreen::class,
             NavigationKey.ExecuteSqlScreen::class,

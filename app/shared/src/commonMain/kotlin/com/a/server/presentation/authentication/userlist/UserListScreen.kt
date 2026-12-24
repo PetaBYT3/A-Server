@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
@@ -40,7 +41,7 @@ import com.a.server.presentation.ui.CenterContainedLoadingIndicator
 import com.a.server.presentation.ui.FadeAnimatedContent
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
-import com.a.server.presentation.ui.appBaseSegmentedListItemColor
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -52,11 +53,17 @@ fun AuthenticationListScreen(
     viewModel: UserListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onAction = viewModel::onAction
 
     Content(
         navigationState = navigationState,
         state = state,
-        onAction = viewModel::onAction
+        onAction = onAction
+    )
+
+    UserListDialog(
+        state = state,
+        onAction = onAction
     )
 }
 
@@ -155,22 +162,28 @@ private fun Content(
             }
             itemsIndexed(
                 items = state.filteredUsers,
-                key = { _, authenticationUi -> authenticationUi.id }
-            ) { index, authenticationUi ->
-                val targetNavigationKey = NavigationKey.AuthenticationDetail(authenticationUi.id)
+                key = { _, userModel -> userModel.id }
+            ) { index, userModel ->
+                val targetNavigationKey = NavigationKey.AuthenticationDetail(userModel.id)
                 SegmentedListItem(
                     modifier = Modifier
                         .animateItem(),
-                    colors = appBaseSegmentedListItemColor(),
+                    colors = appSegmentedListItemColorBase(),
                     shapes = appSegmentedListItemShape(index, state.filteredUsers.size),
                     selected = navigationState.backStack.last() == targetNavigationKey,
                     onClick = { navigationState.navigateToDetail(targetNavigationKey) },
                     leadingContent = { Icon(Icons.Rounded.Person, null) },
                     content = {
                         Text(
-                            text = authenticationUi.email,
+                            text = userModel.email,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    trailingContent = {
+                        IconButton(
+                            onClick = { onAction(UserListAction.ToggleDeleteUserDialog(userModel)) },
+                            content = { Icon(Icons.Rounded.Delete, null) }
                         )
                     }
                 )

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.a.server.data.repository
 
 import arrow.core.Either
@@ -15,11 +17,17 @@ import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.jvm.javaio.copyTo
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
 import org.koin.core.annotation.Single
 import java.io.File
@@ -30,6 +38,11 @@ class StorageRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val applicationDatabase: ApplicationDatabase
 ): StorageRepository {
+
+    private val folderInvalidations = MutableSharedFlow<String?>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
 
     override val storageState: Flow<StorageModel> = flow {
         val systemManager = SystemManager()
@@ -124,35 +137,29 @@ class StorageRepositoryImpl(
                 }
             }
 
+            folderInvalidations.tryEmit(null)
             emit(Either.Right("Folders Deleted"))
         }.catchAndDispatch()
     }
 
     override fun getFiles(folderName: String): Flow<Either<String, List<FileModel>>> {
-        return flow<Either<String, List<FileModel>>> {
-            val storagePath = settingsRepository.storagePath.first()
-
-            val localDirectUrl = ""
-
-            val fileList = File(storagePath, folderName).listFiles().toSortedFileModel(
-                localDirectUrl = localDirectUrl,
-                remoteDirectUrl = ""
-            )
-
-            emit(Either.Right(fileList))
-        }.catchAndDispatch()
+        return folderInvalidations.filter { targetFolder ->
+            targetFolder == null || targetFolder == folderName
+        }.onStart {
+            emit(folderName)
+        }.flatMapLatest {
+            flow<Either<String, List<FileModel>>> {
+                val storagePath = settingsRepository.storagePath.first()
+                val fileList = File(storagePath, folderName).listFiles().toSortedFileModel()
+                emit(Either.Right(fileList))
+            }.catchAndDispatch()
+        }
     }
 
     override fun getFile(filePath: String): Flow<Either<String, FileModel>> {
         return flow<Either<String, FileModel>> {
             val storagePath = settingsRepository.storagePath.first()
-
-            val localDirectUrl = ""
-
-            val file = File(storagePath, filePath).toFileModel(
-                localDirectUrl = localDirectUrl,
-                remoteDirectUrl = ""
-            )
+            val file = File(storagePath, filePath).toFileModel()
 
             emit(Either.Right(file))
         }.catchAndDispatch()
@@ -176,6 +183,7 @@ class StorageRepositoryImpl(
                 }
             }
 
+            folderInvalidations.tryEmit(null)
             emit(Either.Right("Files deleted"))
         }.catchAndDispatch()
     }

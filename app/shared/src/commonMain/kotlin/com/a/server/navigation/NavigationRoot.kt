@@ -40,18 +40,15 @@ import aserver.app.shared.generated.resources.table_select
 import com.a.server.navigation.scene.ListDetailScene
 import com.a.server.navigation.scene.rememberListDetailSceneStrategy
 import com.a.server.presentation.ScreenEffect
-import com.a.server.presentation.authentication.docs.AuthenticationDocsScreen
 import com.a.server.presentation.authentication.userdetail.AuthenticationDetailScreen
 import com.a.server.presentation.authentication.userlist.AuthenticationListScreen
 import com.a.server.presentation.dashboard.main.DashboardMainScreen
-import com.a.server.presentation.database.docs.DatabaseDocumentationScreen
 import com.a.server.presentation.database.executesql.DatabaseExecuteSqlScreen
 import com.a.server.presentation.database.scheme.DatabaseSchemeScreen
 import com.a.server.presentation.database.tabledetail.TableDetailScreen
 import com.a.server.presentation.database.tablelist.TableListScreen
 import com.a.server.presentation.documentation.apidetail.ApiDetailScreen
 import com.a.server.presentation.documentation.apilist.ApiListScreen
-import com.a.server.presentation.storage.filedetail.FileDetailScreen
 import com.a.server.presentation.storage.filelist.FileListScreen
 import com.a.server.presentation.storage.folderlist.FolderListScreen
 import com.a.server.presentation.ui.DetailPlaceholder
@@ -168,9 +165,6 @@ fun NavigationRoot(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { AuthenticationDetailScreen(it.authId) }
                             )
-                            entry<NavigationKey.AuthenticationDocs>(
-                                content = { AuthenticationDocsScreen() }
-                            )
 
                             //Database
                             entry<NavigationKey.TableListScreen>(
@@ -189,9 +183,6 @@ fun NavigationRoot(
                             )
                             entry<NavigationKey.SchemaScreen>(
                                 content = { DatabaseSchemeScreen() }
-                            )
-                            entry<NavigationKey.DatabaseDocumentationScreen>(
-                                content = { DatabaseDocumentationScreen() }
                             )
                             entry<NavigationKey.ExecuteSqlScreen>(
                                 metadata = ListDetailScene.detailPane(),
@@ -212,10 +203,6 @@ fun NavigationRoot(
                             entry<NavigationKey.FileListScreen>(
                                 metadata = ListDetailScene.detailPane(),
                                 content = { FileListScreen(it.folderName) }
-                            )
-                            entry<NavigationKey.FileDetailScreen>(
-                                metadata = ListDetailScene.detailPane(),
-                                content = { FileDetailScreen(it.filePath) }
                             )
 
                             //Documentation

@@ -7,8 +7,10 @@ data class FolderListState(
     val searchQuery: String = "",
 
     val isUpsertFolderDialogVisible: Boolean = false,
-    val newFolderName: String = "",
-    val newFolderMaxSize: Int = 50,
+    val folderToUpsert: FolderModel = FolderModel.createInitial(),
+
+    val isDeleteFolderDialogVisible: Boolean = false,
+    val folderToDelete: FolderModel = FolderModel.createInitial(),
 
     val isFoldersLoading: Boolean = true,
     val isFoldersError: String? = null,

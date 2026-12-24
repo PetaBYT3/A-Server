@@ -2,7 +2,10 @@ package com.a.server.presentation.authentication.userlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.a.server.domain.model.authentication.UserModel
 import com.a.server.domain.repository.AuthenticationRepository
+import com.a.server.navigation.NavigationEffect
+import com.a.server.presentation.ScreenEffect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -11,7 +14,8 @@ import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
 class UserListViewModel(
-    private val authenticationRepository: AuthenticationRepository
+    private val authenticationRepository: AuthenticationRepository,
+    private val screenEffect: ScreenEffect
 ): ViewModel() {
 
     private val _state = MutableStateFlow(UserListState())
@@ -52,6 +56,12 @@ class UserListViewModel(
             is UserListAction.SearchTextField -> {
                 searchTextField(action.newQuery)
             }
+            is UserListAction.ToggleDeleteUserDialog -> {
+                toggleDeleteUserDialog(action.userToDelete)
+            }
+            UserListAction.DeleteUser -> {
+                deleteUser()
+            }
         }
     }
 
@@ -76,6 +86,29 @@ class UserListViewModel(
                     }
                 }
             )
+        }
+    }
+
+    private fun toggleDeleteUserDialog(user: UserModel?) {
+        _state.update { currentState ->
+            currentState.copy(
+                isDeleteUserDialogVisible = !currentState.isDeleteUserDialogVisible,
+                userToDelete = user
+            )
+        }
+    }
+
+    private fun deleteUser() {
+        viewModelScope.launch {
+            authenticationRepository.deleteUsers(
+                ids = setOf(_state.value.userToDelete?.id ?: return@launch)
+            ).collect { either ->
+                either.onRight { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }.onLeft { message ->
+                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+                }
+            }
         }
     }
 

@@ -20,7 +20,7 @@ import com.a.server.core.util.toFormattedDateTime
 import com.a.server.domain.model.dashboard.CallModel
 import com.a.server.presentation.dashboard.main.MainAction
 import com.a.server.presentation.ui.MessageCard
-import com.a.server.presentation.ui.appBaseSegmentedListItemColor
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,7 +45,7 @@ fun LazyListScope.secondaryContent(
         SegmentedListItem(
             modifier = Modifier
                 .animateItem(),
-            colors = appBaseSegmentedListItemColor(),
+            colors = appSegmentedListItemColorBase(),
             shapes = appSegmentedListItemShape(index, calls.size),
             overlineContent = {
                 Text(

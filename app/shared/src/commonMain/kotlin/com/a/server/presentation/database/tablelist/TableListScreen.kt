@@ -25,7 +25,6 @@ import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +47,8 @@ import com.a.server.presentation.ui.FadeAnimatedContent
 import com.a.server.presentation.ui.MessageCard
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
 import com.a.server.presentation.ui.appPrimaryIconButtonColors
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
+import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
@@ -198,10 +199,8 @@ private fun Content(
                 SegmentedListItem(
                     modifier = Modifier
                         .animateItem(),
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    shapes = ListItemDefaults.segmentedShapes(index, state.filteredTables.size),
+                    colors = appSegmentedListItemColorBase(),
+                    shapes = appSegmentedListItemShape(index, state.filteredTables.size),
                     selected = navigationState.backStack.lastOrNull() == targetNavigationKey,
                     onClick = {
                         navigationState.navigateToDetail(targetNavigationKey)

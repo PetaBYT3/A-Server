@@ -32,3 +32,9 @@ fun filterPortInput(input: String): String {
         char in '0'..'9'
     }
 }
+
+fun filterNumberInput(input: String): String {
+    return input.filter { char ->
+        char in '0'..'9'
+    }
+}

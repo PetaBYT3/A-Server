@@ -34,15 +34,15 @@ class UserDetailViewModel(
                 either.onRight { authenticationModel ->
                     _state.update { currentState ->
                         currentState.copy(
-                            authentication = authenticationModel,
-                            isAuthLoading = false
+                            user = authenticationModel,
+                            isUserLoading = false
                         )
                     }
                 }.onLeft { message ->
                     _state.update { currentState ->
                         currentState.copy(
-                            isAuthError = message,
-                            isAuthLoading = false
+                            isUserError = message,
+                            isUserLoading = false
                         )
                     }
                 }
@@ -52,12 +52,12 @@ class UserDetailViewModel(
 
     fun onAction(action: UserDetailAction) {
         when (action) {
-            UserDetailAction.DialogAlertDeleteAuthentication -> {
+            UserDetailAction.ToggleDeleteUserDialog -> {
                 _state.update { currentState ->
-                    currentState.copy(isDialogAlertDeleteAuthenticationVisible = !currentState.isDialogAlertDeleteAuthenticationVisible)
+                    currentState.copy(isDeleteUserDialogVisible = !currentState.isDeleteUserDialogVisible)
                 }
             }
-            UserDetailAction.DeleteAuthentication -> {
+            UserDetailAction.DeleteUser -> {
                 deleteAuthentication()
             }
         }

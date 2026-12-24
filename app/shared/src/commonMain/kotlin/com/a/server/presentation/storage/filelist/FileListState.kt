@@ -3,9 +3,12 @@ package com.a.server.presentation.storage.filelist
 import com.a.server.domain.model.storage.FileModel
 
 data class FileListState(
-    val isFileListLoading: Boolean = true,
-    val isFileListError: String? = null,
-    val fileList: List<FileModel> = emptyList(),
+    val isDeleteAllFileDialogVisible: Boolean = false,
 
-    val selectedFile: List<FileModel> = emptyList()
+    val isDeleteFileDialogVisible: Boolean = false,
+    val fileToDelete: FileModel = FileModel.createInitial(),
+
+    val isFilesLoading: Boolean = true,
+    val isFilesError: String? = null,
+    val files: List<FileModel> = emptyList()
 )

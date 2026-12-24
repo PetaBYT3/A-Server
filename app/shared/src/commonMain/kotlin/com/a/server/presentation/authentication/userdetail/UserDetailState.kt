@@ -3,9 +3,9 @@ package com.a.server.presentation.authentication.userdetail
 import com.a.server.domain.model.authentication.UserModel
 
 data class UserDetailState(
-    val isAuthLoading: Boolean = true,
-    val isAuthError: String? = null,
-    val authentication: UserModel? = null,
+    val isDeleteUserDialogVisible: Boolean = false,
 
-    val isDialogAlertDeleteAuthenticationVisible: Boolean = false
+    val isUserLoading: Boolean = true,
+    val isUserError: String? = null,
+    val user: UserModel? = null
 )

@@ -4,23 +4,15 @@ import com.a.server.core.util.toReadableSize
 import com.a.server.domain.model.storage.FileModel
 import java.io.File
 
-fun File.toFileModel(
-    localDirectUrl: String,
-    remoteDirectUrl: String
-): FileModel {
+fun File.toFileModel(): FileModel {
     return FileModel(
         name = this.name,
         size = this.length().toReadableSize(),
-        absolutePath = this.absolutePath,
-        localDirectUrl = "$localDirectUrl/${this.name}",
-        remoteDirectUrl = remoteDirectUrl
+        absolutePath = this.absolutePath
     )
 }
 
-fun Array<out File>?.toSortedFileModel(
-    localDirectUrl: String,
-    remoteDirectUrl: String
-): List<FileModel> {
+fun Array<out File>?.toSortedFileModel(): List<FileModel> {
     if (this == null) {
         return emptyList()
     }
@@ -29,9 +21,7 @@ fun Array<out File>?.toSortedFileModel(
         FileModel(
             name = file.name,
             size = file.length().toReadableSize(),
-            absolutePath = file.absolutePath,
-            localDirectUrl = "$localDirectUrl/${file.name}",
-            remoteDirectUrl = remoteDirectUrl
+            absolutePath = file.absolutePath
         )
     }
 

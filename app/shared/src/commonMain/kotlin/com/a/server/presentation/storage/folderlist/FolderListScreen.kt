@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Search
@@ -22,10 +23,8 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,19 +34,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
-import aserver.app.shared.generated.resources.create_folder
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
-import aserver.app.shared.generated.resources.name
 import aserver.app.shared.generated.resources.search
 import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
 import com.a.server.presentation.ui.FadeAnimatedContent
 import com.a.server.presentation.ui.MessageCard
-import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.SimpleTextFieldSearchBar
 import com.a.server.presentation.ui.appPrimaryIconButtonColors
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
+import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,31 +64,9 @@ fun FolderListScreen(
         onAction = onAction
     )
 
-    SimpleAlertDialog(
-        visible = state.isUpsertFolderDialogVisible,
-        icon = Icons.Rounded.Add,
-        title = stringResource(Res.string.create_folder),
-        content = {
-            TextField(
-                label = { Text(text = stringResource(Res.string.name)) },
-                value = state.newFolderName,
-                onValueChange = { onAction(FolderListAction.NewFolderName(it)) }
-            )
-            TextField(
-                label = { Text(text = "Max File Size Megabytes") },
-                value = state.newFolderMaxSize.toString(),
-                onValueChange = { input ->
-                    val filteredInput = input.filter { it.isDigit() }.toInt()
-                    onAction(FolderListAction.NewFolderMaxSize(filteredInput))
-                }
-            )
-        },
-        isCrucialAction = false,
-        confirmButton = {
-            onAction(FolderListAction.UpsertFolder)
-            onAction(FolderListAction.DismissUpsertFolderDialog)
-        },
-        dismissButton = { onAction(FolderListAction.DismissUpsertFolderDialog) }
+    FolderListDialog(
+        state = state,
+        onAction = onAction
     )
 }
 
@@ -137,7 +113,7 @@ private fun Content(
                         ) {
                             IconButton(
                                 colors = appPrimaryIconButtonColors(),
-                                onClick = { onAction(FolderListAction.ShowUpsertFolderDialog) },
+                                onClick = { onAction(FolderListAction.ToggleUpsertFolderDialog) },
                                 content = { Icon(Icons.Rounded.Add, null) }
                             )
                             Spacer(
@@ -202,10 +178,8 @@ private fun Content(
                     modifier = Modifier
                         .animateItem(),
                     onClick = { navigationState.navigateToDetail(targetNavigation) },
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    shapes = ListItemDefaults.segmentedShapes(index, state.folders.size),
+                    colors = appSegmentedListItemColorBase(),
+                    shapes = appSegmentedListItemShape(index, state.folders.size),
                     selected = navigationState.backStack.last() == targetNavigation,
                     leadingContent = { Icon(Icons.Rounded.Folder, null) },
                     content = {
@@ -216,9 +190,18 @@ private fun Content(
                         )
                     },
                     trailingContent = {
-                        Text(
-                            text = "${folderModel.maxFileSizeMegabyte} MB Max / File"
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = "${folderModel.maxFileSizeMegabyte} MB"
+                            )
+                            IconButton(
+                                onClick = { onAction(FolderListAction.ToggleDeleteFolderDialog(folderModel)) },
+                                content = { Icon(Icons.Rounded.Delete, null) }
+                            )
+                        }
                     }
                 )
             }

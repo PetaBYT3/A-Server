@@ -19,9 +19,6 @@ sealed interface NavigationKey: NavKey {
     @Serializable
     data class AuthenticationDetail(val authId: String): NavigationKey
 
-    @Serializable
-    data object AuthenticationDocs: NavigationKey
-
 
     //Database
     @Serializable
@@ -34,9 +31,6 @@ sealed interface NavigationKey: NavKey {
     data object SchemaScreen: NavigationKey
 
     @Serializable
-    data object DatabaseDocumentationScreen: NavigationKey
-
-    @Serializable
     data object ExecuteSqlScreen: NavigationKey
 
 
@@ -46,9 +40,6 @@ sealed interface NavigationKey: NavKey {
 
     @Serializable
     data class FileListScreen(val folderName: String): NavigationKey
-
-    @Serializable
-    data class FileDetailScreen(val filePath: String): NavigationKey
 
 
     //Documentation

@@ -6,21 +6,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.QuestionMark
-import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -36,10 +33,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import aserver.app.shared.generated.resources.Res
 import aserver.app.shared.generated.resources.empty
 import aserver.app.shared.generated.resources.error
-import com.a.server.navigation.NavigationKey
 import com.a.server.navigation.NavigationState
 import com.a.server.presentation.ui.CenterContainedLoadingIndicator
 import com.a.server.presentation.ui.MessageCard
+import com.a.server.presentation.ui.appPrimaryCardColor
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
+import com.a.server.presentation.ui.appSegmentedListItemShape
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -56,12 +55,18 @@ fun FileListScreen(
     )
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onAction = viewModel::onAction
 
     Content(
         folderName = folderName,
         navigationState = navigationState,
         state = state,
-        onAction = viewModel::onAction
+        onAction = onAction
+    )
+
+    FileListDialog(
+        state = state,
+        onAction = onAction
     )
 }
 
@@ -75,40 +80,36 @@ private fun Content(
     Column(
         modifier = Modifier
             .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        Card(
             modifier = Modifier
-                .padding(start = 15.dp, end = 15.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+                .height(55.dp)
+                .padding(start = 15.dp, end = 15.dp),
+            colors = appPrimaryCardColor()
         ) {
-            FilledTonalIconToggleButton(
-                checked = state.fileList.size == state.selectedFile.size,
-                onCheckedChange = { checked ->
-                    if (checked) {
-                        onAction(FileListAction.SelectAllFiles)
-                    } else {
-                        onAction(FileListAction.UnselectAllFiles)
-                    }
-                },
-                content = {
-                    Icon(
-                        imageVector = if (state.fileList.size == state.selectedFile.size)
-                            Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
-                        contentDescription = null
-                    )
-                }
-            )
-            Spacer(
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-            )
-            FilledTonalIconButton(
-                enabled = state.selectedFile.isNotEmpty(),
-                onClick = {},
-                content = { Icon(Icons.Rounded.Delete, null) }
-            )
+                    .fillMaxSize()
+                    .padding(start = 11.5.dp, end = 11.5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = folderName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
+                )
+                IconButton(
+                    enabled = state.files.isNotEmpty(),
+                    onClick = { onAction(FileListAction.ToggleDeleteAllFileDialog) },
+                    content = { Icon(Icons.Rounded.Delete, null) }
+                )
+            }
         }
         LazyColumn(
             modifier = Modifier
@@ -116,7 +117,7 @@ private fun Content(
             contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
-            if (state.isFileListLoading) {
+            if (state.isFilesLoading) {
                 item("isFileListLoading") {
                     CenterContainedLoadingIndicator(
                         modifier = Modifier
@@ -125,18 +126,18 @@ private fun Content(
                 }
                 return@LazyColumn
             }
-            if (state.isFileListError != null) {
+            if (state.isFilesError != null) {
                 item("isFileListError") {
                     MessageCard(
                         modifier = Modifier,
                         icon = Icons.Rounded.Warning,
                         title = stringResource(Res.string.error),
-                        message = state.isFileListError
+                        message = state.isFilesError
                     )
                 }
                 return@LazyColumn
             }
-            if (state.fileList.isEmpty()) {
+            if (state.files.isEmpty()) {
                 item("isFileListEmpty") {
                     MessageCard(
                         modifier = Modifier,
@@ -147,40 +148,16 @@ private fun Content(
                 return@LazyColumn
             }
             itemsIndexed(
-                items = state.fileList,
+                items = state.files,
                 key = { _, fileModel -> fileModel.absolutePath }
             ) { index, fileModel ->
                 SegmentedListItem(
                     modifier = Modifier
                         .animateItem(),
-                    onClick = {
-                        val targetNavigation = NavigationKey.FileDetailScreen(
-                            filePath = "$folderName/${fileModel.name}"
-                        )
-                        navigationState.navigateTo(targetNavigation)
-                    },
-                    selected = fileModel in state.selectedFile,
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    shapes = ListItemDefaults.segmentedShapes(index, state.fileList.size),
+                    colors = appSegmentedListItemColorBase(),
+                    shapes = appSegmentedListItemShape(index, state.files.size),
                     leadingContent = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(15.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = fileModel in state.selectedFile,
-                                onCheckedChange = { checked ->
-                                    if (!checked) {
-                                        onAction(FileListAction.UnselectFile(fileModel))
-                                    } else {
-                                        onAction(FileListAction.SelectFile(fileModel))
-                                    }
-                                }
-                            )
-                            Icon(Icons.Rounded.InsertDriveFile, null)
-                        }
+                        Icon(Icons.Rounded.InsertDriveFile, null)
                     },
                     content = {
                         Text(
@@ -189,7 +166,20 @@ private fun Content(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    trailingContent = { Text(text = fileModel.size) }
+                    trailingContent = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = fileModel.size)
+                            IconButton(
+                                onClick = {
+                                    onAction(FileListAction.ToggleDeleteFileDialog(fileModel))
+                                },
+                                content = { Icon(Icons.Rounded.Delete, null) }
+                            )
+                        }
+                    }
                 )
             }
         }
@@ -203,7 +193,7 @@ private fun Preview() {
         folderName = "",
         navigationState = NavigationState(),
         state = FileListState(
-            isFileListLoading = false
+            isFilesLoading = false
         ),
         onAction = {}
     )

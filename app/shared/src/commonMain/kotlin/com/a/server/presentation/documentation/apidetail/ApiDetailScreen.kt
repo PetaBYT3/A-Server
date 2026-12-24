@@ -45,8 +45,8 @@ import com.a.server.domain.model.documentation.ApiModel
 import com.a.server.domain.model.documentation.RequestResponseModel
 import com.a.server.domain.model.documentation.RequestSection
 import com.a.server.domain.model.documentation.ResponseSection
-import com.a.server.presentation.ui.appBaseSegmentedListItemColor
 import com.a.server.presentation.ui.appPrimaryCardColor
+import com.a.server.presentation.ui.appSegmentedListItemColorBase
 import com.a.server.presentation.ui.appSegmentedListItemShape
 import com.a.server.presentation.util.UiIcon
 import org.jetbrains.compose.resources.stringResource
@@ -88,7 +88,7 @@ private fun Content(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 15.dp, end = 15.dp),
+                    .padding(start = 11.5.dp, end = 11.5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -135,7 +135,7 @@ private fun Content(
                         when (section) {
                             RequestSection.HEADER -> {
                                 SegmentedListItem(
-                                    colors = appBaseSegmentedListItemColor(),
+                                    colors = appSegmentedListItemColorBase(),
                                     shapes = appSegmentedListItemShape(index, existSection.size),
                                     content = { Text(text = stringResource(Res.string.request_header)) },
                                     supportingContent = {
@@ -149,7 +149,7 @@ private fun Content(
                             }
                             RequestSection.BODY -> {
                                 SegmentedListItem(
-                                    colors = appBaseSegmentedListItemColor(),
+                                    colors = appSegmentedListItemColorBase(),
                                     shapes = appSegmentedListItemShape(index, existSection.size),
                                     content = { Text(text = stringResource(Res.string.request_body)) },
                                     supportingContent = { Text(text = requestResponseModel.body.orEmpty()) }
@@ -157,7 +157,7 @@ private fun Content(
                             }
                             RequestSection.NOTE -> {
                                 SegmentedListItem(
-                                    colors = appBaseSegmentedListItemColor(),
+                                    colors = appSegmentedListItemColorBase(),
                                     shapes = appSegmentedListItemShape(index, existSection.size),
                                     content = { Text(text = stringResource(Res.string.note)) },
                                     supportingContent = { Text(text = requestResponseModel.note.orEmpty()) }
@@ -187,7 +187,7 @@ private fun Content(
                         when (section) {
                             ResponseSection.BODY -> {
                                 SegmentedListItem(
-                                    colors = appBaseSegmentedListItemColor(),
+                                    colors = appSegmentedListItemColorBase(),
                                     shapes = appSegmentedListItemShape(index, existSection.size),
                                     content = { Text(text = stringResource(Res.string.response_body)) },
                                     supportingContent = { Text(text = requestResponseModel.body.orEmpty()) }
@@ -195,7 +195,7 @@ private fun Content(
                             }
                             ResponseSection.NOTE -> {
                                 SegmentedListItem(
-                                    colors = appBaseSegmentedListItemColor(),
+                                    colors = appSegmentedListItemColorBase(),
                                     shapes = appSegmentedListItemShape(index, existSection.size),
                                     content = { Text(text = stringResource(Res.string.note)) },
                                     supportingContent = { Text(text = requestResponseModel.note.orEmpty()) }
