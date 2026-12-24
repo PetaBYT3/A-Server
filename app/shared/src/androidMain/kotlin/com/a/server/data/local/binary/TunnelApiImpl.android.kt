@@ -1,6 +1,6 @@
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
-package com.a.server.data.binary
+package com.a.server.data.local.binary
 
 import android.content.Context
 import io.ktor.client.HttpClient
@@ -21,9 +21,9 @@ import java.net.Inet4Address
 import java.net.InetAddress
 
 @Single
-actual class Tunnel(
+actual class TunnelApiImpl(
     private val httpClient: HttpClient
-): KoinComponent, TunnelApi {
+): TunnelApi, KoinComponent {
 
     private val context by inject<Context>()
 
@@ -118,5 +118,5 @@ actual class Tunnel(
         val accountTag: String,
         val secret: String
     )
-
+    
 }

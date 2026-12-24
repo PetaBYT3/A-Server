@@ -92,8 +92,8 @@ class UserListViewModel(
     private fun toggleDeleteUserDialog(user: UserModel?) {
         _state.update { currentState ->
             currentState.copy(
-                isDeleteUserDialogVisible = !currentState.isDeleteUserDialogVisible,
-                userToDelete = user
+                userToDelete = user ?: currentState.userToDelete,
+                isDeleteUserDialogVisible = !currentState.isDeleteUserDialogVisible
             )
         }
     }
@@ -101,7 +101,7 @@ class UserListViewModel(
     private fun deleteUser() {
         viewModelScope.launch {
             authenticationRepository.deleteUsers(
-                ids = setOf(_state.value.userToDelete?.id ?: return@launch)
+                ids = setOf(_state.value.userToDelete.id)
             ).collect { either ->
                 either.onRight { message ->
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))

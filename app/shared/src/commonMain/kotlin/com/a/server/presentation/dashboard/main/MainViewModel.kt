@@ -42,8 +42,8 @@ class MainViewModel(
         getServerState()
         getTunnelState()
         getJwtConfiguration()
-        getTotalTable()
         getStorageState()
+        getDatabaseInfo()
         getCalls()
     }
 
@@ -99,23 +99,21 @@ class MainViewModel(
         }
     }
 
-    private fun getTotalTable() {
-        viewModelScope.launch {
-            databaseRepository.getTables().collect { either ->
-                either.onRight { tableWithFieldsModels ->
-                    _state.update { currentState ->
-                        currentState.copy(totalTable = tableWithFieldsModels.size)
-                    }
-                }
-            }
-        }
-    }
-
     private fun getStorageState() {
         viewModelScope.launch {
             storageRepository.storageState.collect { storageModel ->
                 _state.update { currentState ->
                     currentState.copy(storageState = storageModel)
+                }
+            }
+        }
+    }
+
+    private fun getDatabaseInfo() {
+        viewModelScope.launch {
+            dashboardRepository.getDatabaseInfo().collect { databaseInfo ->
+                _state.update { currentState ->
+                    currentState.copy(database = databaseInfo)
                 }
             }
         }

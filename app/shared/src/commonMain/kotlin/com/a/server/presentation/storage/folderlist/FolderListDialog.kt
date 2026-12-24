@@ -23,7 +23,6 @@ import aserver.app.shared.generated.resources.name
 import com.a.server.presentation.ui.SimpleAlertDialog
 import com.a.server.presentation.ui.appSegmentedListItemColorHigh
 import com.a.server.presentation.ui.appSegmentedListItemShape
-import com.a.server.presentation.ui.filterNumberInput
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -47,15 +46,6 @@ fun FolderListDialog(
             label = { Text(text = stringResource(Res.string.name)) },
             value = state.folderToUpsert.name,
             onValueChange = { onAction(FolderListAction.FolderNameToUpsertTextField(it)) }
-        )
-        TextField(
-            modifier = Modifier
-                .fillMaxWidth(),
-            label = { Text(text = "Max File Size Megabytes") },
-            value = state.folderToUpsert.maxFileSizeMegabyte.toString(),
-            onValueChange = {
-                onAction(FolderListAction.FolderMaxSizeToUpsertTextField(filterNumberInput(it).toInt()))
-            }
         )
     }
 

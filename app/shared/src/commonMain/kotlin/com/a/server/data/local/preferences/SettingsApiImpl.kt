@@ -11,6 +11,7 @@ import com.russhwolf.settings.set
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.annotation.Single
 
@@ -26,9 +27,10 @@ class SettingsApiImpl(
         const val SERVER_PORT = "server_port"
         const val SERVER_HOST = "server_host"
         const val API_KEY = "api_key"
-        const val JWT_SECRET = "jwt_secret"
-        const val JWT_ISSUER = "jwt_issuer"
-        const val JWT_AUDIENCE = "jwt_audience"
+        const val SECRET = "jwt_secret"
+        const val ISSUER = "jwt_issuer"
+        const val AUDIENCE = "jwt_audience"
+        const val DATABASE_OPERATION = "database_operation"
         const val STORAGE_PATH = "storage_path"
     }
 
@@ -71,42 +73,55 @@ class SettingsApiImpl(
         )
     }
 
-    override val jwtSecret: StateFlow<String> = observableSettings.getStringStateFlow(
+    override val secret: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
-        key = JWT_SECRET,
+        key = SECRET,
         defaultValue = "",
     )
 
-    override suspend fun setJwtSecret(secret: String) {
+    override suspend fun setSecret(secret: String) {
         observableSettings.set(
-            key = JWT_SECRET,
+            key = SECRET,
             value = secret
         )
     }
 
-    override val jwtIssuer: StateFlow<String> = observableSettings.getStringStateFlow(
+    override val issuer: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
-        key = JWT_ISSUER,
+        key = ISSUER,
         defaultValue = ""
     )
 
-    override suspend fun setJwtIssuer(issuer: String) {
+    override suspend fun setIssuer(issuer: String) {
         observableSettings.set(
-            key = JWT_ISSUER,
+            key = ISSUER,
             value = issuer
         )
     }
 
-    override val jwtAudience: StateFlow<String> = observableSettings.getStringStateFlow(
+    override val audience: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
-        key = JWT_AUDIENCE,
+        key = AUDIENCE,
         defaultValue = ""
     )
 
-    override suspend fun setJwtAudience(audience: String) {
+    override suspend fun setAudience(audience: String) {
         observableSettings.set(
-            key = JWT_AUDIENCE,
+            key = AUDIENCE,
             value = audience
+        )
+    }
+
+    override val databaseOperation: Flow<Int> = observableSettings.getIntStateFlow(
+        coroutineScope = settingsScope,
+        key = DATABASE_OPERATION,
+        defaultValue = 0
+    )
+
+    override suspend fun setDatabaseOperation(process: Int) {
+        observableSettings.set(
+            key = DATABASE_OPERATION,
+            value = process
         )
     }
 

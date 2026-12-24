@@ -2,6 +2,7 @@ package com.a.server.data.repository
 
 import arrow.core.Either
 import com.a.server.core.util.catchAndDispatch
+import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.sqlite.ServerDatabaseApi
 import com.a.server.data.mapper.toEntity
@@ -25,7 +26,8 @@ import ulid.ULID
 @Single
 class DatabaseRepositoryImpl(
     private val applicationDatabase: ApplicationDatabase,
-    private val serverDatabaseApi: ServerDatabaseApi
+    private val serverDatabaseApi: ServerDatabaseApi,
+    private val settingsApi: SettingsApi
 ): DatabaseRepository {
 
     private val _triggerQuery = MutableSharedFlow<Unit>(
@@ -47,6 +49,7 @@ class DatabaseRepositoryImpl(
 
             serverDatabaseApi.executeQuery(query)
             triggerQuery()
+            increaseDatabaseOperations()
             emit(Either.Right("Query executed"))
         }.catchAndDispatch()
     }
@@ -100,7 +103,9 @@ class DatabaseRepositoryImpl(
                 tableName = tableWithFieldsModel.table.name,
                 fields = tableWithFieldsModel.fields
             )
+
             triggerQuery()
+            increaseDatabaseOperations()
             emit(Either.Right("Table created"))
         }.catchAndDispatch()
     }
@@ -113,7 +118,9 @@ class DatabaseRepositoryImpl(
             serverDatabaseApi.deleteTable(
                 names = tableNames
             )
+
             triggerQuery()
+            increaseDatabaseOperations()
             emit(Either.Right("Tables deleted"))
         }.catchAndDispatch()
     }
@@ -130,6 +137,8 @@ class DatabaseRepositoryImpl(
                     rowId = rowId,
                     fields = tableModel.fields
                 )
+
+                increaseDatabaseOperations()
                 emit(Either.Right(row))
             } else {
                 val row = RowModel(
@@ -142,6 +151,8 @@ class DatabaseRepositoryImpl(
                         )
                     }
                 )
+
+                increaseDatabaseOperations()
                 emit(Either.Right(row))
             }
         }.catchAndDispatch()
@@ -175,6 +186,8 @@ class DatabaseRepositoryImpl(
                 mainTable = mainTable,
                 relationTable = relationTable
             )
+
+            increaseDatabaseOperations()
             emit(Either.Right(mixedRowModel))
         }.catchAndDispatch()
     }
@@ -205,6 +218,7 @@ class DatabaseRepositoryImpl(
             )
 
             triggerQuery()
+            increaseDatabaseOperations()
             emit(Either.Right("Row upserted"))
         }.catchAndDispatch()
     }
@@ -246,8 +260,15 @@ class DatabaseRepositoryImpl(
                 columnName = columnName,
                 rowIds = rowIds
             )
+
+
             triggerQuery()
+            increaseDatabaseOperations()
             emit(Either.Right("Row Deleted"))
         }.catchAndDispatch()
+    }
+
+    private suspend fun increaseDatabaseOperations() {
+        settingsApi.setDatabaseOperation(settingsApi.databaseOperation.first() + 1)
     }
 }

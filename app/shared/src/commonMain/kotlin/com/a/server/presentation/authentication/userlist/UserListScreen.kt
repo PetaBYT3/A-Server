@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledTonalIconButton
@@ -154,7 +155,7 @@ private fun Content(
                     MessageCard(
                         modifier = Modifier
                             .animateItem(),
-                        icon = Icons.Rounded.Warning,
+                        icon = Icons.Rounded.QuestionMark,
                         title = stringResource(Res.string.empty)
                     )
                 }

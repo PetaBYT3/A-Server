@@ -25,6 +25,10 @@
 
     <string name="total_user">Total User</string>
     <string name="total_table">Total Table</string>
+    <string name="tables">Tables</string>
+    <string name="total_operation">Total Operation</string>
+    <string name="operations">Operations</string>
+    <string name="size">Size</string>
     <string name="storage_path">Storage Path</string>
     <string name="used_storage">Used Storage</string>
 
@@ -62,8 +66,6 @@
     <string name="file_name">File Name</string>
     <string name="file_size">File Size</string>
     <string name="file_path">File Path</string>
-    <string name="file_local_direct_url">File Local Direct Url</string>
-    <string name="file_remote_direct_url">File Remote Direct Url</string>
 
     <string name="error">Error</string>
     <string name="warning">Warning</string>

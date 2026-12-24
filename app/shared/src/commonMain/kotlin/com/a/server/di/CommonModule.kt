@@ -7,7 +7,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.a.server.data.local.platform.DirectoryApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.room.RoomConverters
-import com.a.server.data.local.room.table.TableDao
 import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
@@ -24,6 +23,7 @@ import org.koin.core.annotation.Single
 @Module
 @ComponentScan(value = ["com.a.server"])
 class CommonModule {
+
     @Single
     fun provideSettings(): ObservableSettings {
         return Settings() as ObservableSettings
@@ -38,11 +38,6 @@ class CommonModule {
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .fallbackToDestructiveMigration(true)
             .build()
-    }
-
-    @Single
-    fun provideServerTableDao(database: ApplicationDatabase): TableDao {
-        return database.tableDao
     }
 
     @Single
@@ -62,4 +57,5 @@ class CommonModule {
             }
         }
     }
+
 }

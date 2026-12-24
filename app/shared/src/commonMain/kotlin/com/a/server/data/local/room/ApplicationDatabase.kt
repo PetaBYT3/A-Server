@@ -9,8 +9,6 @@ import com.a.server.data.local.room.call.CallDao
 import com.a.server.data.local.room.call.CallEntity
 import com.a.server.data.local.room.field.FieldDao
 import com.a.server.data.local.room.field.FieldEntity
-import com.a.server.data.local.room.storage.FolderDao
-import com.a.server.data.local.room.storage.FolderEntity
 import com.a.server.data.local.room.table.TableDao
 import com.a.server.data.local.room.table.TableEntity
 import com.a.server.data.local.room.token.SessionTokenDao
@@ -22,10 +20,9 @@ import com.a.server.data.local.room.token.SessionTokenEntity
         AuthenticationEntity::class,
         SessionTokenEntity::class,
         TableEntity::class,
-        FieldEntity::class,
-        FolderEntity::class
+        FieldEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 @ColumnTypeConverters(
@@ -40,6 +37,5 @@ abstract class ApplicationDatabase: RoomDatabase() {
     abstract val sessionTokenDao: SessionTokenDao
     abstract val tableDao: TableDao
     abstract val fieldDao: FieldDao
-    abstract val folderDao: FolderDao
 
 }

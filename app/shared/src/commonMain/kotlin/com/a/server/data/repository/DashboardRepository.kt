@@ -3,13 +3,16 @@ package com.a.server.data.repository
 import arrow.core.Either
 import com.a.server.core.manager.JobManager
 import com.a.server.core.util.catchAndDispatch
+import com.a.server.core.util.toReadableSize
 import com.a.server.core.util.urlRegex
-import com.a.server.data.binary.TunnelApi
+import com.a.server.data.local.binary.TunnelApi
+import com.a.server.data.local.file.FileApi
 import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.server.ServerApi
 import com.a.server.data.mapper.toModel
 import com.a.server.domain.model.dashboard.CallModel
+import com.a.server.domain.model.dashboard.DatabaseInfo
 import com.a.server.domain.model.server.ServerModel
 import com.a.server.domain.model.tunnel.TunnelModel
 import com.a.server.domain.repository.DashboardRepository
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -31,6 +35,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 @Single
@@ -38,7 +43,8 @@ class DashboardRepository(
     private val applicationDatabase: ApplicationDatabase,
     private val settingsApi: SettingsApi,
     private val serverApi: ServerApi,
-    private val tunnelApi: TunnelApi
+    private val tunnelApi: TunnelApi,
+    private val fileApi: FileApi
 ): DashboardRepository {
 
     private companion object {
@@ -187,6 +193,19 @@ class DashboardRepository(
             currentState.copy(
                 isRunning = false,
                 publicUrl = null
+            )
+        }
+    }
+
+    override fun getDatabaseInfo(): Flow<DatabaseInfo> {
+        return combine(
+            applicationDatabase.tableDao.getList(),
+            settingsApi.databaseOperation
+        ) { tableWithFieldsEntities, operations ->
+            DatabaseInfo(
+                tables = tableWithFieldsEntities.size,
+                operations = operations,
+                size = File(fileApi.getServerDatabaseFilePath()).length().toReadableSize()
             )
         }
     }

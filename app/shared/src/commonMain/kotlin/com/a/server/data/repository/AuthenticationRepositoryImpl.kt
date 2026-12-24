@@ -35,9 +35,9 @@ class AuthenticationRepositoryImpl(
     override fun getJwtConfiguration(): Flow<Either<String, JwtConfigurationModel>> {
         return flow {
             combine(
-                settingsApi.jwtSecret,
-                settingsApi.jwtIssuer,
-                settingsApi.jwtAudience
+                settingsApi.secret,
+                settingsApi.issuer,
+                settingsApi.audience
             ) { secret, issuer, audience ->
                 JwtConfigurationModel(
                     secret = secret,
@@ -52,13 +52,13 @@ class AuthenticationRepositoryImpl(
 
     override fun upsertJwtConfiguration(jwtConfigurationModel: JwtConfigurationModel): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
-            settingsApi.setJwtSecret(
+            settingsApi.setSecret(
                 secret = jwtConfigurationModel.secret
             )
-            settingsApi.setJwtIssuer(
+            settingsApi.setIssuer(
                 issuer = jwtConfigurationModel.issuer
             )
-            settingsApi.setJwtAudience(
+            settingsApi.setAudience(
                 audience = jwtConfigurationModel.audience
             )
 
@@ -68,14 +68,14 @@ class AuthenticationRepositoryImpl(
 
     override suspend fun getVerifier(): JWTVerifier {
         return JWT
-            .require(Algorithm.HMAC256(settingsApi.jwtSecret.first()))
-            .withIssuer(settingsApi.jwtIssuer.first())
-            .withAudience(settingsApi.jwtAudience.first())
+            .require(Algorithm.HMAC256(settingsApi.secret.first()))
+            .withIssuer(settingsApi.issuer.first())
+            .withAudience(settingsApi.audience.first())
             .build()
     }
 
     override suspend fun getValidator(jwtCredential: JWTCredential): JWTPrincipal? {
-        return if (jwtCredential.payload.audience.contains(settingsApi.jwtAudience.first())) {
+        return if (jwtCredential.payload.audience.contains(settingsApi.audience.first())) {
             JWTPrincipal(jwtCredential.payload)
         } else null
     }
@@ -223,12 +223,12 @@ class AuthenticationRepositoryImpl(
 
     suspend fun generateToken(userId: String, email: String): String {
         return JWT.create()
-            .withIssuer(settingsApi.jwtIssuer.first())
-            .withAudience(settingsApi.jwtAudience.first())
+            .withIssuer(settingsApi.issuer.first())
+            .withAudience(settingsApi.audience.first())
             .withClaim("userId", userId)
             .withClaim("email", email)
             .withExpiresAt(Date(Clock.System.now().toEpochMilliseconds() + 365L * 86_400_000L))
-            .sign(Algorithm.HMAC256(settingsApi.jwtSecret.first()))
+            .sign(Algorithm.HMAC256(settingsApi.secret.first()))
     }
 
     private fun verifyPassword(password: String): Boolean {

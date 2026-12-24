@@ -6,10 +6,8 @@ import arrow.core.Either
 import com.a.server.core.manager.SystemManager
 import com.a.server.core.util.catchAndDispatch
 import com.a.server.data.local.room.ApplicationDatabase
-import com.a.server.data.mapper.toEntity
-import com.a.server.data.mapper.toFileModel
-import com.a.server.data.mapper.toModel
 import com.a.server.data.mapper.toSortedFileModel
+import com.a.server.data.mapper.toSortedFolderModel
 import com.a.server.domain.model.storage.FileModel
 import com.a.server.domain.model.storage.FolderModel
 import com.a.server.domain.model.storage.StorageModel
@@ -23,11 +21,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
 import org.koin.core.annotation.Single
 import java.io.File
@@ -39,10 +34,15 @@ class StorageRepositoryImpl(
     private val applicationDatabase: ApplicationDatabase
 ): StorageRepository {
 
-    private val folderInvalidations = MutableSharedFlow<String?>(
-        extraBufferCapacity = 64,
+    private val _triggerQuery = MutableSharedFlow<Unit>(
+        replay = 1,
+        extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    ).apply { tryEmit(Unit) }
+
+    private suspend fun triggerQuery() {
+        _triggerQuery.emit(Unit)
+    }
 
     override val storageState: Flow<StorageModel> = flow {
         val systemManager = SystemManager()
@@ -76,43 +76,23 @@ class StorageRepositoryImpl(
             }
 
             targetFolder.mkdirs()
+            triggerQuery()
             emit(Either.Right("Folder Created"))
         }.catchAndDispatch()
     }
 
     override fun getFolders(): Flow<Either<String, List<FolderModel>>> {
         return flow<Either<String, List<FolderModel>>> {
-            applicationDatabase.folderDao.getList().collect { folderEntities ->
-                val folderModels = folderEntities.map { folderEntity ->
-                    folderEntity.toModel()
-                }
-                emit(Either.Right(folderModels))
-            }
-        }.catchAndDispatch()
-    }
-
-    override fun getFolder(folderName: String): Flow<Either<String, FolderModel>> {
-        return flow {
-            applicationDatabase.folderDao.getSingle(
-                name = folderName
-            ).collect { folderEntity ->
-                if (folderEntity != null) {
-                    emit(Either.Right(folderEntity.toModel()))
-                } else {
-                    emit(Either.Left("Folder Does Not Exist"))
-                }
+            _triggerQuery.collect {
+                val storagePath = settingsRepository.storagePath.first()
+                val folders = File(storagePath).listFiles().toSortedFolderModel()
+                emit(Either.Right(folders))
             }
         }.catchAndDispatch()
     }
 
     override fun upsertFolders(folderModels: List<FolderModel>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
-            applicationDatabase.folderDao.upsertList(
-                folders = folderModels.map { folderEntity ->
-                    folderEntity.toEntity()
-                }
-            )
-
             val storagePath = settingsRepository.storagePath.first()
             folderModels.forEach { folderModel ->
                 File(storagePath, folderModel.name).apply {
@@ -120,16 +100,13 @@ class StorageRepositoryImpl(
                 }
             }
 
+            triggerQuery()
             emit(Either.Right("Folders Created"))
         }.catchAndDispatch()
     }
 
     override fun deleteFolders(folderNames: List<String>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
-            applicationDatabase.folderDao.deleteList(
-                names = folderNames
-            )
-
             val storagePath = settingsRepository.storagePath.first()
             folderNames.forEach { folderName ->
                 File(storagePath, folderName).apply {
@@ -137,31 +114,18 @@ class StorageRepositoryImpl(
                 }
             }
 
-            folderInvalidations.tryEmit(null)
+            triggerQuery()
             emit(Either.Right("Folders Deleted"))
         }.catchAndDispatch()
     }
 
     override fun getFiles(folderName: String): Flow<Either<String, List<FileModel>>> {
-        return folderInvalidations.filter { targetFolder ->
-            targetFolder == null || targetFolder == folderName
-        }.onStart {
-            emit(folderName)
-        }.flatMapLatest {
-            flow<Either<String, List<FileModel>>> {
+        return flow<Either<String, List<FileModel>>> {
+            _triggerQuery.collect {
                 val storagePath = settingsRepository.storagePath.first()
-                val fileList = File(storagePath, folderName).listFiles().toSortedFileModel()
-                emit(Either.Right(fileList))
-            }.catchAndDispatch()
-        }
-    }
-
-    override fun getFile(filePath: String): Flow<Either<String, FileModel>> {
-        return flow<Either<String, FileModel>> {
-            val storagePath = settingsRepository.storagePath.first()
-            val file = File(storagePath, filePath).toFileModel()
-
-            emit(Either.Right(file))
+                val files = File(storagePath, folderName).listFiles().toSortedFileModel()
+                emit(Either.Right(files))
+            }
         }.catchAndDispatch()
     }
 
@@ -169,9 +133,8 @@ class StorageRepositoryImpl(
         folderName: String,
         fileNames: List<String>
     ): Flow<Either<String, String>> {
-        return flow<Either<String, String>> {
+        return flow {
             val targetFolder = File(settingsRepository.storagePath.first(), folderName)
-
             if (!targetFolder.exists()) {
                 emit(Either.Left("Folder doesn't exist"))
                 return@flow
@@ -183,7 +146,7 @@ class StorageRepositoryImpl(
                 }
             }
 
-            folderInvalidations.tryEmit(null)
+            triggerQuery()
             emit(Either.Right("Files deleted"))
         }.catchAndDispatch()
     }
@@ -192,11 +155,9 @@ class StorageRepositoryImpl(
         folderName: String,
         fileName: String
     ): Flow<Either<String, File>> {
-        return flow<Either<String, File>> {
-            val targetFile = File(
-                settingsRepository.storagePath.first(),
-                folderName + File.separator + fileName
-            )
+        return flow {
+            val storagePath = settingsRepository.storagePath.first()
+            val targetFile = File(storagePath, folderName + File.separator + fileName)
 
             if (targetFile.exists() && targetFile.isFile) {
                 emit(Either.Right(targetFile))
@@ -217,15 +178,13 @@ class StorageRepositoryImpl(
                 return@flow
             }
 
-            val targetFile = File(
-                settingsRepository.storagePath.first(),
-                folderName + File.separator + fileName
-            )
-
+            val storagePath = settingsRepository.storagePath.first()
+            val targetFile = File(storagePath, folderName + File.separator + fileName)
             targetFile.outputStream().use { outputStream ->
                 byteReadChannel.copyTo(outputStream)
             }
 
+            triggerQuery()
             emit(Either.Right("File uploaded"))
         }.catchAndDispatch()
     }

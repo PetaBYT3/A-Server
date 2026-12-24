@@ -1,8 +1,10 @@
 package com.a.server.data.local.preferences
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 interface SettingsApi {
+
     val serverPort: StateFlow<Int>
     suspend fun setServerPort(port: Int)
 
@@ -12,15 +14,19 @@ interface SettingsApi {
     val apiKey: StateFlow<String>
     suspend fun setApiKey(apiKey: String)
 
-    val jwtSecret: StateFlow<String>
-    suspend fun setJwtSecret(secret: String)
+    val secret: StateFlow<String>
+    suspend fun setSecret(secret: String)
 
-    val jwtIssuer: StateFlow<String>
-    suspend fun setJwtIssuer(issuer: String)
+    val issuer: StateFlow<String>
+    suspend fun setIssuer(issuer: String)
 
-    val jwtAudience: StateFlow<String>
-    suspend fun setJwtAudience(audience: String)
+    val audience: StateFlow<String>
+    suspend fun setAudience(audience: String)
+
+    val databaseOperation: Flow<Int>
+    suspend fun setDatabaseOperation(process: Int)
 
     val storagePath: StateFlow<String>
     suspend fun setStoragePath(path: String)
+
 }

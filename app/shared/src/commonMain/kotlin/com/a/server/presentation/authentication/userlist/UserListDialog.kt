@@ -32,11 +32,11 @@ fun UserListDialog(
         icon = Icons.Rounded.Delete,
         title = stringResource(Res.string.delete),
         confirmButton = {
-            onAction(UserListAction.ToggleDeleteUserDialog(state.userToDelete))
+            onAction(UserListAction.ToggleDeleteUserDialog())
             onAction(UserListAction.DeleteUser)
         },
         dismissButton = {
-            onAction(UserListAction.ToggleDeleteUserDialog(null))
+            onAction(UserListAction.ToggleDeleteUserDialog())
         }
     ) {
         Column(
@@ -51,7 +51,7 @@ fun UserListDialog(
                 shapes = appSegmentedListItemShape(0, 1),
                 leadingContent = { Icon(Icons.Rounded.Person, null) },
                 content = {
-                    Text(text = state.userToDelete?.email ?: stringResource(Res.string.not_available))
+                    Text(text = state.userToDelete.email.ifBlank { stringResource(Res.string.not_available) })
                 }
             )
         }

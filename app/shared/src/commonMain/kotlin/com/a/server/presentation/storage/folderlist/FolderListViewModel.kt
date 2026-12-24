@@ -66,9 +66,6 @@ class FolderListViewModel(
             is FolderListAction.FolderNameToUpsertTextField -> {
                 folderNameToUpsertTextField(action.newName)
             }
-            is FolderListAction.FolderMaxSizeToUpsertTextField -> {
-                folderMaxSizeToUpsertTextField(action.newSize)
-            }
             FolderListAction.UpsertFolder -> {
                 upsertFolder()
             }
@@ -110,16 +107,6 @@ class FolderListViewModel(
             currentState.copy(
                 folderToUpsert = currentState.folderToUpsert.copy(
                     name = name
-                )
-            )
-        }
-    }
-
-    private fun folderMaxSizeToUpsertTextField(size: Int) {
-        _state.update { currentState ->
-            currentState.copy(
-                folderToUpsert = currentState.folderToUpsert.copy(
-                    maxFileSizeMegabyte = size
                 )
             )
         }

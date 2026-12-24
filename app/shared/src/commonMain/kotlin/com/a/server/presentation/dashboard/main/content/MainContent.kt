@@ -42,14 +42,19 @@ import aserver.app.shared.generated.resources.local_base_url
 import aserver.app.shared.generated.resources.not_available
 import aserver.app.shared.generated.resources.offline
 import aserver.app.shared.generated.resources.online
+import aserver.app.shared.generated.resources.operations
 import aserver.app.shared.generated.resources.remote_base_url
 import aserver.app.shared.generated.resources.secret
+import aserver.app.shared.generated.resources.size
 import aserver.app.shared.generated.resources.start_server
 import aserver.app.shared.generated.resources.start_tunnel
 import aserver.app.shared.generated.resources.stop_server
 import aserver.app.shared.generated.resources.stop_tunnel
 import aserver.app.shared.generated.resources.storage
 import aserver.app.shared.generated.resources.storage_path
+import aserver.app.shared.generated.resources.tables
+import aserver.app.shared.generated.resources.total_operation
+import aserver.app.shared.generated.resources.total_table
 import aserver.app.shared.generated.resources.used_storage
 import com.a.server.core.util.toFormattedDuration
 import com.a.server.core.util.toReadableSize
@@ -282,7 +287,7 @@ fun LazyListScope.mainContent(
                 .padding(bottom = 15.dp - ListItemDefaults.SegmentedGap),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
-            val totalData = 2
+            val totalData = 4
             SegmentedListItem(
                 colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(0, totalData),
@@ -292,10 +297,34 @@ fun LazyListScope.mainContent(
             SegmentedListItem(
                 colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(1, totalData),
-                overlineContent = { Text(text = stringResource(Res.string.secret)) },
+                overlineContent = { Text(text = stringResource(Res.string.total_table)) },
                 content = {
                     Text(
-                        text = "Operation",
+                        text = "${state.database.tables} ${stringResource(Res.string.tables)}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+            SegmentedListItem(
+                colors = appSegmentedListItemColorBase(),
+                shapes = appSegmentedListItemShape(2, totalData),
+                overlineContent = { Text(text = stringResource(Res.string.total_operation)) },
+                content = {
+                    Text(
+                        text = "${state.database.operations} ${stringResource(Res.string.operations)}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+            SegmentedListItem(
+                colors = appSegmentedListItemColorBase(),
+                shapes = appSegmentedListItemShape(3, totalData),
+                overlineContent = { Text(text = stringResource(Res.string.size)) },
+                content = {
+                    Text(
+                        text = state.database.size,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

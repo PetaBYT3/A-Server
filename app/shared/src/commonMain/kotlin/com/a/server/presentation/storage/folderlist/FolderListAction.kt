@@ -9,7 +9,6 @@ sealed interface FolderListAction {
 
     data object ToggleUpsertFolderDialog: FolderListAction
     data class FolderNameToUpsertTextField(val newName: String): FolderListAction
-    data class FolderMaxSizeToUpsertTextField(val newSize: Int): FolderListAction
     data object UpsertFolder: FolderListAction
 
     data class ToggleDeleteFolderDialog(val folder: FolderModel? = null): FolderListAction

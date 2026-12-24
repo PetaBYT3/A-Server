@@ -1,4 +1,4 @@
-package com.a.server.data.binary
+package com.a.server.data.local.binary
 
 interface TunnelApi {
 

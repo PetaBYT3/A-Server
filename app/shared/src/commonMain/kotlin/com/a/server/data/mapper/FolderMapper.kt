@@ -1,18 +1,26 @@
 package com.a.server.data.mapper
 
-import com.a.server.data.local.room.storage.FolderEntity
 import com.a.server.domain.model.storage.FolderModel
+import java.io.File
 
-fun FolderEntity.toModel(): FolderModel {
+fun File.toFolderModel(): FolderModel {
     return FolderModel(
-        name = this.name,
-        maxFileSizeMegabyte = this.maxFileSizeMegaByte
+        name = this.name
     )
 }
 
-fun FolderModel.toEntity(): FolderEntity {
-    return FolderEntity(
-        name = this.name,
-        maxFileSizeMegaByte = this.maxFileSizeMegabyte
-    )
+fun Array<out File>?.toSortedFolderModel(): List<FolderModel> {
+    if (this == null) {
+        return emptyList()
+    }
+
+    val folderModels = this.filter { file ->
+        file.isDirectory
+    }.map { file ->
+        FolderModel(
+            name = file.name
+        )
+    }
+
+    return folderModels
 }

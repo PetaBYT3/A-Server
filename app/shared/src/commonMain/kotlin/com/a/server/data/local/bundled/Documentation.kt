@@ -1,4 +1,4 @@
-package com.a.server.data.bundled
+package com.a.server.data.local.bundled
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock

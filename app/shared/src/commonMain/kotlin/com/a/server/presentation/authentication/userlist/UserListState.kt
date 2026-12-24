@@ -7,7 +7,7 @@ data class UserListState(
     val searchQuery: String = "",
 
     val isDeleteUserDialogVisible: Boolean = false,
-    val userToDelete: UserModel? = null,
+    val userToDelete: UserModel = UserModel.createInitial(),
 
     val isUsersLoading: Boolean = true,
     val isUsersError: String? = null,

@@ -190,18 +190,10 @@ private fun Content(
                         )
                     },
                     trailingContent = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text(
-                                text = "${folderModel.maxFileSizeMegabyte} MB"
-                            )
-                            IconButton(
-                                onClick = { onAction(FolderListAction.ToggleDeleteFolderDialog(folderModel)) },
-                                content = { Icon(Icons.Rounded.Delete, null) }
-                            )
-                        }
+                        IconButton(
+                            onClick = { onAction(FolderListAction.ToggleDeleteFolderDialog(folderModel)) },
+                            content = { Icon(Icons.Rounded.Delete, null) }
+                        )
                     }
                 )
             }
