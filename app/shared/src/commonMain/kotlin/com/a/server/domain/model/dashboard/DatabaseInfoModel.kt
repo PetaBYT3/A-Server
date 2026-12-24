@@ -2,14 +2,14 @@ package com.a.server.domain.model.dashboard
 
 import com.a.server.core.util.toReadableSize
 
-data class DatabaseInfo(
+data class DatabaseInfoModel(
     val tables: Int,
     val operations: Int,
     val size: String
 ) {
     companion object {
-        fun createInitial(): DatabaseInfo {
-            return DatabaseInfo(
+        fun createInitial(): DatabaseInfoModel {
+            return DatabaseInfoModel(
                 tables = 0,
                 operations = 0,
                 size = 0L.toReadableSize()

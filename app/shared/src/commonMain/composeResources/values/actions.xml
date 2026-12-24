@@ -21,6 +21,7 @@
     <string name="add_field">Add Field</string>
     <string name="add_row">Add Row</string>
     <string name="copied">Copied</string>
+    <string name="run">Run</string>
 
     <string name="authenticate">Current Auth</string>
     <string name="sign_up">Sign Up</string>
@@ -30,7 +31,7 @@
     <string name="get_data">Get Data</string>
     <string name="upsert_data">Upsert Data</string>
     <string name="delete_data">Delete Data</string>
-    <string name="execute_sql">Execute SQL</string>
+    <string name="run_sql">Run SQL</string>
 
     <string name="download_file">Download File</string>
     <string name="upload_file">Upload File</string>

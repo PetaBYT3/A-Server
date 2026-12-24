@@ -3,35 +3,27 @@
 package com.a.server.data.repository
 
 import arrow.core.Either
-import com.a.server.core.manager.SystemManager
 import com.a.server.core.util.catchAndDispatch
-import com.a.server.data.local.room.ApplicationDatabase
+import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.mapper.toSortedFileModel
 import com.a.server.data.mapper.toSortedFolderModel
 import com.a.server.domain.model.storage.FileModel
 import com.a.server.domain.model.storage.FolderModel
-import com.a.server.domain.model.storage.StorageModel
-import com.a.server.domain.repository.SettingsRepository
 import com.a.server.domain.repository.StorageRepository
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.jvm.javaio.copyTo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.isActive
 import org.koin.core.annotation.Single
 import java.io.File
-import kotlin.time.Duration.Companion.seconds
 
 @Single
 class StorageRepositoryImpl(
-    private val settingsRepository: SettingsRepository,
-    private val applicationDatabase: ApplicationDatabase
+    private val settingsApi: SettingsApi
 ): StorageRepository {
 
     private val _triggerQuery = MutableSharedFlow<Unit>(
@@ -44,30 +36,9 @@ class StorageRepositoryImpl(
         _triggerQuery.emit(Unit)
     }
 
-    override val storageState: Flow<StorageModel> = flow {
-        val systemManager = SystemManager()
-
-        while (currentCoroutineContext().isActive) {
-            val storagePath = settingsRepository.storagePath.first()
-            val totalSpace = systemManager.getTotalSize()
-            val freeSpace = systemManager.getFreeSize()
-            val usedSpace = totalSpace - freeSpace
-
-            val storageModel = StorageModel(
-                storagePath = storagePath,
-                totalSpace = totalSpace,
-                freeSpace = freeSpace,
-                usedSpace = usedSpace
-            )
-            emit(storageModel)
-
-            delay(5.seconds)
-        }
-    }
-
     override fun createFolder(folderName: String): Flow<Either<String, String>> {
         return flow {
-            val rootPath = settingsRepository.storagePath.first()
+            val rootPath = settingsApi.storagePath.first()
             val targetFolder = File(rootPath, folderName)
 
             if (targetFolder.exists()) {
@@ -84,7 +55,7 @@ class StorageRepositoryImpl(
     override fun getFolders(): Flow<Either<String, List<FolderModel>>> {
         return flow<Either<String, List<FolderModel>>> {
             _triggerQuery.collect {
-                val storagePath = settingsRepository.storagePath.first()
+                val storagePath = settingsApi.storagePath.first()
                 val folders = File(storagePath).listFiles().toSortedFolderModel()
                 emit(Either.Right(folders))
             }
@@ -93,7 +64,7 @@ class StorageRepositoryImpl(
 
     override fun upsertFolders(folderModels: List<FolderModel>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
-            val storagePath = settingsRepository.storagePath.first()
+            val storagePath = settingsApi.storagePath.first()
             folderModels.forEach { folderModel ->
                 File(storagePath, folderModel.name).apply {
                     if (!exists()) mkdirs()
@@ -107,7 +78,7 @@ class StorageRepositoryImpl(
 
     override fun deleteFolders(folderNames: List<String>): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
-            val storagePath = settingsRepository.storagePath.first()
+            val storagePath = settingsApi.storagePath.first()
             folderNames.forEach { folderName ->
                 File(storagePath, folderName).apply {
                     if (exists()) deleteRecursively()
@@ -122,7 +93,7 @@ class StorageRepositoryImpl(
     override fun getFiles(folderName: String): Flow<Either<String, List<FileModel>>> {
         return flow<Either<String, List<FileModel>>> {
             _triggerQuery.collect {
-                val storagePath = settingsRepository.storagePath.first()
+                val storagePath = settingsApi.storagePath.first()
                 val files = File(storagePath, folderName).listFiles().toSortedFileModel()
                 emit(Either.Right(files))
             }
@@ -134,7 +105,7 @@ class StorageRepositoryImpl(
         fileNames: List<String>
     ): Flow<Either<String, String>> {
         return flow {
-            val targetFolder = File(settingsRepository.storagePath.first(), folderName)
+            val targetFolder = File(settingsApi.storagePath.first(), folderName)
             if (!targetFolder.exists()) {
                 emit(Either.Left("Folder doesn't exist"))
                 return@flow
@@ -156,7 +127,7 @@ class StorageRepositoryImpl(
         fileName: String
     ): Flow<Either<String, File>> {
         return flow {
-            val storagePath = settingsRepository.storagePath.first()
+            val storagePath = settingsApi.storagePath.first()
             val targetFile = File(storagePath, folderName + File.separator + fileName)
 
             if (targetFile.exists() && targetFile.isFile) {
@@ -178,7 +149,7 @@ class StorageRepositoryImpl(
                 return@flow
             }
 
-            val storagePath = settingsRepository.storagePath.first()
+            val storagePath = settingsApi.storagePath.first()
             val targetFile = File(storagePath, folderName + File.separator + fileName)
             targetFile.outputStream().use { outputStream ->
                 byteReadChannel.copyTo(outputStream)

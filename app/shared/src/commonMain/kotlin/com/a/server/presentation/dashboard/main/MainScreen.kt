@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -85,11 +90,23 @@ private fun Content(
                     onAction = onAction
                 )
             }
+            val listState = rememberLazyListState()
+            var previousTopId by remember {
+                mutableStateOf(state.calls.firstOrNull()?.id)
+            }
+            LaunchedEffect(state.calls.firstOrNull()?.id, state.calls.size) {
+                val currentTopId = state.calls.firstOrNull()?.id
+                if (currentTopId != null && currentTopId != previousTopId && listState.firstVisibleItemIndex <= 1) {
+                    listState.animateScrollToItem(0)
+                }
+                previousTopId = currentTopId
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(1f)
                     .consumeStartSpace(15.dp),
+                state = listState,
                 contentPadding = PaddingValues(start = 15.dp, end = 15.dp, bottom = 15.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {

@@ -1,36 +1,32 @@
 package com.a.server.presentation.dashboard.main
 
-import com.a.server.domain.model.authentication.JwtConfigurationModel
+import com.a.server.domain.model.dashboard.AuthenticationInfoModel
 import com.a.server.domain.model.dashboard.CallModel
-import com.a.server.domain.model.dashboard.DatabaseInfo
-import com.a.server.domain.model.server.ServerConfigurationModel
-import com.a.server.domain.model.server.ServerModel
-import com.a.server.domain.model.storage.StorageModel
-import com.a.server.domain.model.tunnel.TunnelModel
+import com.a.server.domain.model.dashboard.DatabaseInfoModel
+import com.a.server.domain.model.dashboard.MainConfigModel
+import com.a.server.domain.model.dashboard.MainInfoModel
+import com.a.server.domain.model.dashboard.StorageInfoModel
 
 data class MainState(
     //Info Card State
-    val isInfoSettingsDialogVisible: Boolean = false,
-    val serverConfigurationToEdit: ServerConfigurationModel = ServerConfigurationModel(),
+    val isMainConfigDialogVisible: Boolean = false,
+    val mainConfiguration: MainConfigModel = MainConfigModel.createInitial(),
 
-    val server: ServerModel = ServerModel(),
+    val main: MainInfoModel = MainInfoModel.createInitial(),
     val isServerLoading: Boolean = false,
-    val serverConfiguration: ServerConfigurationModel = ServerConfigurationModel(),
-    val tunnel: TunnelModel = TunnelModel(),
     val isTunnelLoading: Boolean = false,
-    val isApiKeyVisible: Boolean = false,
 
     //Authentication Card State
-    val jwtConfigurationModel: JwtConfigurationModel = JwtConfigurationModel(),
-    val jwtConfigurationModelToUpsert: JwtConfigurationModel = JwtConfigurationModel(),
-    val isJwtSettingsDialogVisible: Boolean = false,
+    val isAuthenticationDialogVisible: Boolean = false,
+    val authenticationToUpsert: AuthenticationInfoModel = AuthenticationInfoModel.createInitial(),
+    val authentication: AuthenticationInfoModel = AuthenticationInfoModel.createInitial(),
 
     //Database Card State
-    val database: DatabaseInfo = DatabaseInfo.createInitial(),
+    val database: DatabaseInfoModel = DatabaseInfoModel.createInitial(),
 
     //Storage Card State
-    val storageState: StorageModel = StorageModel(),
+    val storage: StorageInfoModel = StorageInfoModel.createInitial(),
 
-    //Api Call List
+    //Api Call State
     val calls: List<CallModel> = emptyList()
 )

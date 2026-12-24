@@ -75,6 +75,8 @@ class DatabaseRepositoryImpl(
                     tableWithFields = tableWithFieldsModel,
                     rows = serverDatabaseApi.getRows(tableWithFieldsModel)
                 )
+
+                increaseDatabaseOperations()
                 emit(Either.Right(tableCompleteModel))
             }
         }.catchAndDispatch()
@@ -87,7 +89,7 @@ class DatabaseRepositoryImpl(
             }
 
             if (!hasPrimaryKey) {
-                emit(Either.Left("No primary key field setted"))
+                emit(Either.Left("No primary key field set"))
                 return@flow
             }
 

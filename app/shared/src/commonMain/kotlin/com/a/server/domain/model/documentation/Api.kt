@@ -11,7 +11,7 @@ enum class Api {
     GET_DATA,
     UPSERT_DATA,
     DELETE_DATA,
-    EXECUTE_SQL,
+    RUN_SQL,
     DOWNLOAD_FILE,
     UPLOAD_FILE,
     DELETE_FILE

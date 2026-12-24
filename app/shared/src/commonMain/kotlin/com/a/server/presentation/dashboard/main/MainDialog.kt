@@ -34,15 +34,15 @@ fun MainDialog(
     onAction: (MainAction) -> Unit
 ) {
     SimpleAlertDialog(
-        visible = state.isInfoSettingsDialogVisible,
+        visible = state.isMainConfigDialogVisible,
         icon = Icons.Rounded.Settings,
         title = stringResource(Res.string.settings),
         confirmButton = {
-            onAction(MainAction.SaveInfo)
-            onAction(MainAction.ToggleInfoSettingsDialog)
+            onAction(MainAction.SaveConfig)
+            onAction(MainAction.ToggleMainConfigDialog)
         },
         dismissButton = {
-            onAction(MainAction.ToggleInfoSettingsDialog)
+            onAction(MainAction.ToggleMainConfigDialog)
         }
     ) {
         Column(
@@ -51,8 +51,8 @@ fun MainDialog(
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.serverConfigurationToEdit.host,
-                onValueChange = { onAction(MainAction.ServerHostTextField(filterIpInput(it))) },
+                value = state.mainConfiguration.host,
+                onValueChange = { onAction(MainAction.HostTextField(filterIpInput(it))) },
                 label = { Text(text = stringResource(Res.string.host)) },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number
@@ -62,8 +62,8 @@ fun MainDialog(
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.serverConfigurationToEdit.port.toString(),
-                onValueChange = { onAction(MainAction.ServerPortTextField(filterPortInput(it))) },
+                value = state.mainConfiguration.port,
+                onValueChange = { onAction(MainAction.PortTextField(filterPortInput(it))) },
                 label = { Text(text = stringResource(Res.string.port)) },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number
@@ -73,12 +73,12 @@ fun MainDialog(
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.serverConfigurationToEdit.apiKey,
+                value = state.mainConfiguration.apiKey,
                 onValueChange = { onAction(MainAction.ApiKeyTextField(it)) },
                 label = { Text(text = stringResource(Res.string.api_key)) },
                 trailingIcon = {
                     IconButton(
-                        onClick = { onAction(MainAction.GenerateApiKey) },
+                        onClick = {  },
                         content = { Icon(Icons.Rounded.GeneratingTokens, null) }
                     )
                 },
@@ -88,15 +88,15 @@ fun MainDialog(
     }
 
     SimpleAlertDialog(
-        visible = state.isJwtSettingsDialogVisible,
+        visible = state.isAuthenticationDialogVisible,
         icon = Icons.Rounded.Settings,
         title = stringResource(Res.string.settings),
         confirmButton = {
-            onAction(MainAction.SaveJwtConfiguration)
-            onAction(MainAction.ShowAndDismissJwtConfigurationDialog)
+            onAction(MainAction.UpsertAuthentication)
+            onAction(MainAction.ToggleAuthenticationDialog)
         },
         dismissButton = {
-            onAction(MainAction.ShowAndDismissJwtConfigurationDialog)
+            onAction(MainAction.ToggleAuthenticationDialog)
         }
     ) {
         Column(
@@ -105,22 +105,22 @@ fun MainDialog(
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.jwtConfigurationModelToUpsert.secret,
-                onValueChange = { onAction(MainAction.JwtSecretTextField(it)) },
+                value = state.authenticationToUpsert.secret,
+                onValueChange = { onAction(MainAction.SecretTextField(it)) },
                 label = { Text(text = stringResource(Res.string.secret)) }
             )
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.jwtConfigurationModelToUpsert.issuer,
-                onValueChange = { onAction(MainAction.JwtIssuerTextField(it)) },
+                value = state.authenticationToUpsert.issuer,
+                onValueChange = { onAction(MainAction.IssuerTextField(it)) },
                 label = { Text(text = stringResource(Res.string.issuer)) }
             )
             TextField(
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = state.jwtConfigurationModelToUpsert.audience,
-                onValueChange = { onAction(MainAction.JwtAudienceTextField(it)) },
+                value = state.authenticationToUpsert.audience,
+                onValueChange = { onAction(MainAction.AudienceTextField(it)) },
                 label = { Text(text = stringResource(Res.string.audience)) }
             )
         }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,11 +13,9 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -56,8 +53,6 @@ import aserver.app.shared.generated.resources.tables
 import aserver.app.shared.generated.resources.total_operation
 import aserver.app.shared.generated.resources.total_table
 import aserver.app.shared.generated.resources.used_storage
-import com.a.server.core.util.toFormattedDuration
-import com.a.server.core.util.toReadableSize
 import com.a.server.presentation.dashboard.main.MainAction
 import com.a.server.presentation.dashboard.main.MainState
 import com.a.server.presentation.ui.ToggleButtonWithLoading
@@ -88,40 +83,43 @@ fun LazyListScope.mainContent(
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(
-                            text = state.server.uptime.toFormattedDuration(),
+                            text = state.main.uptime,
                             style = MaterialTheme.typography.labelSmall
                         )
                         Badge(
-                            containerColor = if (state.server.isRunning) {
+                            containerColor = if (state.main.isServerOnline) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
                                 MaterialTheme.colorScheme.errorContainer
                             },
-                            contentColor = if (state.server.isRunning) {
+                            contentColor = if (state.main.isServerOnline) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
                                 MaterialTheme.colorScheme.onErrorContainer
                             }
                         ) {
                             Text(
-                                text = stringResource(if (state.server.isRunning) Res.string.online else Res.string.offline)
+                                text = stringResource(
+                                    resource = if (state.main.isServerOnline) Res.string.online else Res.string.offline
+                                )
                             )
                         }
                         IconButton(
-                            onClick = { onAction(MainAction.ToggleInfoSettingsDialog) },
+                            onClick = { onAction(MainAction.ToggleMainConfigDialog) },
                             content = { Icon(Icons.Rounded.Settings, null) },
-                            enabled = !state.server.isRunning
+                            enabled = !state.main.isServerOnline
                         )
                     }
                 }
             )
+            val localUrl = state.main.localUrl ?: stringResource(Res.string.not_available)
             SegmentedListItem(
                 colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(1, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.local_base_url)) },
                 content = {
                     Text(
-                        text = state.server.url ?: stringResource(Res.string.not_available),
+                        text = localUrl,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -130,23 +128,24 @@ fun LazyListScope.mainContent(
                     IconButton(
                         onClick = {
                             val action = MainAction.CopyText(
-                                text = state.server.url.orEmpty(),
+                                text = localUrl,
                                 message = "Local base URL copied"
                             )
                             onAction(action)
                         },
                         content = { Icon(Icons.Rounded.ContentCopy, null) },
-                        enabled = state.server.url != null
+                        enabled = state.main.localUrl != null
                     )
                 }
             )
+            val publicUrl = state.main.publicUrl ?: stringResource(Res.string.not_available)
             SegmentedListItem(
                 colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(2, totalData),
                 overlineContent = { Text(text = stringResource(Res.string.remote_base_url)) },
                 content = {
                     Text(
-                        text = state.tunnel.publicUrl ?: stringResource(Res.string.not_available),
+                        text = publicUrl,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -155,12 +154,13 @@ fun LazyListScope.mainContent(
                     IconButton(
                         onClick = {
                             val action = MainAction.CopyText(
-                                text = state.tunnel.publicUrl ?: "",
+                                text = publicUrl,
                                 message = "Remote base URL copied"
                             )
                             onAction(action)
                         },
-                        content = { Icon(Icons.Rounded.ContentCopy, null) }
+                        content = { Icon(Icons.Rounded.ContentCopy, null) },
+                        enabled = state.main.publicUrl != null
                     )
                 }
             )
@@ -170,28 +170,22 @@ fun LazyListScope.mainContent(
                 overlineContent = { Text(text = stringResource(Res.string.api_key)) },
                 content = {
                     Text(
-                        text = state.serverConfiguration.apiKey,
+                        text = state.main.apiKey.ifBlank { stringResource(Res.string.not_available) },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 },
                 trailingContent = {
-                    Row {
-                        IconButton(
-                            onClick = {},
-                            content = { Icon(Icons.Rounded.Visibility, null) }
-                        )
-                        IconButton(
-                            onClick = {
-                                val action = MainAction.CopyText(
-                                    text = state.serverConfiguration.apiKey,
-                                    message = "API Key copied"
-                                )
-                                onAction(action)
-                            },
-                            content = { Icon(Icons.Rounded.ContentCopy, null) }
-                        )
-                    }
+                    IconButton(
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = state.main.apiKey,
+                                message = "API Key copied"
+                            )
+                            onAction(action)
+                        },
+                        content = { Icon(Icons.Rounded.ContentCopy, null) }
+                    )
                 }
             )
             Row(
@@ -204,18 +198,18 @@ fun LazyListScope.mainContent(
                         .weight(1f)
                 )
                 ToggleButtonWithLoading(
-                    checked = state.server.isRunning,
+                    checked = state.main.isServerOnline,
                     onCheckedChange = { onAction(MainAction.ToggleServer) },
                     text = stringResource(
-                        resource = if (state.server.isRunning) Res.string.stop_server else Res.string.start_server
+                        resource = if (state.main.isServerOnline) Res.string.stop_server else Res.string.start_server
                     ),
                     isLoading = state.isServerLoading,
                 )
                 ToggleButtonWithLoading(
-                    checked = state.tunnel.isRunning,
+                    checked = state.main.isTunnelOnline,
                     onCheckedChange = { onAction(MainAction.ToggleTunnel) },
                     text = stringResource(
-                        resource = if (state.tunnel.isRunning) Res.string.stop_tunnel else Res.string.start_tunnel
+                        resource = if (state.main.isTunnelOnline) Res.string.stop_tunnel else Res.string.start_tunnel
                     ),
                     isLoading = state.isTunnelLoading,
                 )
@@ -237,8 +231,9 @@ fun LazyListScope.mainContent(
                 trailingContent = {
                     Row {
                         IconButton(
-                            onClick = {},
-                            content = { Icon(Icons.Rounded.Settings, null) }
+                            onClick = { onAction(MainAction.ToggleAuthenticationDialog) },
+                            content = { Icon(Icons.Rounded.Settings, null) },
+                            enabled = !state.main.isServerOnline
                         )
                     }
                 }
@@ -249,9 +244,21 @@ fun LazyListScope.mainContent(
                 overlineContent = { Text(text = stringResource(Res.string.secret)) },
                 content = {
                     Text(
-                        text = state.jwtConfigurationModel.secret.ifBlank { stringResource(Res.string.not_available) },
+                        text = state.authentication.secret.ifBlank { stringResource(Res.string.not_available) },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                },
+                trailingContent = {
+                    IconButton(
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = state.authentication.secret,
+                                message = "Secret copied"
+                            )
+                            onAction(action)
+                        },
+                        content = { Icon(Icons.Rounded.ContentCopy, null) }
                     )
                 }
             )
@@ -261,9 +268,21 @@ fun LazyListScope.mainContent(
                 overlineContent = { Text(text = stringResource(Res.string.issuer)) },
                 content = {
                     Text(
-                        text = state.jwtConfigurationModel.issuer.ifBlank { stringResource(Res.string.not_available) },
+                        text = state.authentication.issuer.ifBlank { stringResource(Res.string.not_available) },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                },
+                trailingContent = {
+                    IconButton(
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = state.authentication.issuer,
+                                message = "Issuer copied"
+                            )
+                            onAction(action)
+                        },
+                        content = { Icon(Icons.Rounded.ContentCopy, null) }
                     )
                 }
             )
@@ -273,9 +292,21 @@ fun LazyListScope.mainContent(
                 overlineContent = { Text(text = stringResource(Res.string.audience)) },
                 content = {
                     Text(
-                        text = state.jwtConfigurationModel.audience.ifBlank { stringResource(Res.string.not_available) },
+                        text = state.authentication.audience.ifBlank { stringResource(Res.string.not_available) },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                },
+                trailingContent = {
+                    IconButton(
+                        onClick = {
+                            val action = MainAction.CopyText(
+                                text = state.authentication.audience,
+                                message = "Audience copied"
+                            )
+                            onAction(action)
+                        },
+                        content = { Icon(Icons.Rounded.ContentCopy, null) }
                     )
                 }
             )
@@ -351,7 +382,7 @@ fun LazyListScope.mainContent(
                 overlineContent = { Text(text = stringResource(Res.string.storage_path)) },
                 content = {
                     Text(
-                        text = state.storageState.storagePath,
+                        text = state.storage.storagePath,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -363,30 +394,9 @@ fun LazyListScope.mainContent(
                 overlineContent = { Text(text = stringResource(Res.string.used_storage)) },
                 content = {
                     Text(
-                        text = buildString {
-                            append(state.storageState.usedSpace.toReadableSize())
-                            append(" / ")
-                            append(state.storageState.totalSpace.toReadableSize())
-                        },
+                        text = "${state.storage.usedSize} / ${state.storage.totalSize}",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
-                    )
-                },
-                trailingContent = {
-                    LinearWavyProgressIndicator(
-                        modifier = Modifier
-                            .width(150.dp),
-                        progress = {
-                            val totalSize = state.storageState.totalSpace
-                            val usedSize = state.storageState.usedSpace
-                            val clampedUsed = usedSize.coerceIn(0L, totalSize)
-
-                            if (usedSize <= 0L) {
-                                0f
-                            } else {
-                                (clampedUsed.toDouble() / totalSize.toDouble()).toFloat().coerceIn(0f, 1f)
-                            }
-                        }
                     )
                 }
             )

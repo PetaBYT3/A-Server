@@ -15,6 +15,14 @@ actual class FileApiImpl: FileApi {
         if (!exists()) mkdirs()
     }
 
+    override fun getStorageFullSize(): Long {
+        return File(System.getProperty("user.home")).totalSpace
+    }
+
+    override fun getStorageFreeSize(): Long {
+        return File(System.getProperty("user.home")).usableSpace
+    }
+
     override fun getAppDatabaseFilePath(): String {
         return File(databaseDirectory, "application_database.db").absolutePath
     }

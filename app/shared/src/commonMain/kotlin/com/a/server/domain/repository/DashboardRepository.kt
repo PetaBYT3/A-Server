@@ -1,21 +1,26 @@
 package com.a.server.domain.repository
 
 import arrow.core.Either
+import com.a.server.domain.model.dashboard.AuthenticationInfoModel
 import com.a.server.domain.model.dashboard.CallModel
-import com.a.server.domain.model.dashboard.DatabaseInfo
-import com.a.server.domain.model.server.ServerModel
-import com.a.server.domain.model.tunnel.TunnelModel
+import com.a.server.domain.model.dashboard.DatabaseInfoModel
+import com.a.server.domain.model.dashboard.MainConfigModel
+import com.a.server.domain.model.dashboard.MainInfoModel
+import com.a.server.domain.model.dashboard.StorageInfoModel
 import kotlinx.coroutines.flow.Flow
 
 interface DashboardRepository {
 
-    val serverState: Flow<ServerModel>
+    val mainInfo: Flow<MainInfoModel>
     fun toggleServer(): Flow<Either<String, String>>
-
-    val tunnelState: Flow<TunnelModel>
     fun toggleTunnel(): Flow<Either<String, String>>
+    fun getMainConfig(): Flow<MainConfigModel>
+    fun setMainConfig(mainConfigModel: MainConfigModel): Flow<Either<String, String>>
 
-    fun getDatabaseInfo(): Flow<DatabaseInfo>
+    fun getAuthenticationInfo(): Flow<AuthenticationInfoModel>
+    fun setAuthenticationConfig(authenticationConfig: AuthenticationInfoModel): Flow<Either<String, String>>
+    fun getDatabaseInfo(): Flow<DatabaseInfoModel>
+    fun getStorageInfo(): Flow<StorageInfoModel>
 
     fun getCalls(): Flow<Either<String, List<CallModel>>>
     fun deleteCall(ids: List<String>): Flow<Either<String, String>>

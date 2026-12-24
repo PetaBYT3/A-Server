@@ -3,6 +3,7 @@ package com.a.server.data.repository
 import arrow.core.Either
 import com.a.server.core.manager.JobManager
 import com.a.server.core.util.catchAndDispatch
+import com.a.server.core.util.toFormattedDuration
 import com.a.server.core.util.toReadableSize
 import com.a.server.core.util.urlRegex
 import com.a.server.data.local.binary.TunnelApi
@@ -11,20 +12,22 @@ import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.server.ServerApi
 import com.a.server.data.mapper.toModel
+import com.a.server.domain.model.dashboard.AuthenticationInfoModel
 import com.a.server.domain.model.dashboard.CallModel
-import com.a.server.domain.model.dashboard.DatabaseInfo
-import com.a.server.domain.model.server.ServerModel
-import com.a.server.domain.model.tunnel.TunnelModel
+import com.a.server.domain.model.dashboard.DatabaseInfoModel
+import com.a.server.domain.model.dashboard.MainConfigModel
+import com.a.server.domain.model.dashboard.MainInfoModel
+import com.a.server.domain.model.dashboard.StorageInfoModel
 import com.a.server.domain.repository.DashboardRepository
 import io.ktor.server.engine.EmbeddedServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -55,8 +58,20 @@ class DashboardRepository(
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = JobManager(repositoryScope)
 
-    private val _serverState = MutableStateFlow(ServerModel())
-    override val serverState: Flow<ServerModel> = _serverState.asStateFlow()
+    private val _mainInfo = MutableStateFlow(MainInfoModel.createInitial())
+    override val mainInfo: Flow<MainInfoModel> = combine(
+        settingsApi.apiKey,
+        _mainInfo
+    ) { apiKey, mainInfo ->
+        MainInfoModel(
+            uptime = mainInfo.uptime,
+            isServerOnline = mainInfo.isServerOnline,
+            isTunnelOnline = mainInfo.isTunnelOnline,
+            localUrl = mainInfo.localUrl,
+            publicUrl = mainInfo.publicUrl,
+            apiKey = apiKey
+        )
+    }.flowOn(Dispatchers.IO)
 
     private var serverInstance: EmbeddedServer<*, *>? = null
 
@@ -81,10 +96,10 @@ class DashboardRepository(
             jobs.launchJob(SERVER_JOB) {
                 serverInstance?.start(false)
             }
-            _serverState.update { currentState ->
+            _mainInfo.update { currentState ->
                 currentState.copy(
-                    isRunning = true,
-                    url = "http://$host:$port"
+                    isServerOnline = true,
+                    localUrl = "http://$host:$port"
                 )
             }
 
@@ -105,10 +120,10 @@ class DashboardRepository(
         jobs.stopJob(SERVER_JOB)
         jobs.stopJob(COUNT_JOB)
 
-        _serverState.update { currentState ->
+        _mainInfo.update { currentState ->
             currentState.copy(
-                isRunning = false,
-                url = null
+                isServerOnline = false,
+                localUrl = null
             )
         }
     }
@@ -117,16 +132,15 @@ class DashboardRepository(
         val startTime = System.currentTimeMillis()
         jobs.launchJob(COUNT_JOB) {
             while (isActive) {
-                _serverState.update { currentState ->
-                    currentState.copy(uptime = System.currentTimeMillis() - startTime)
+                _mainInfo.update { currentState ->
+                    currentState.copy(
+                        uptime = (System.currentTimeMillis() - startTime).toFormattedDuration()
+                    )
                 }
                 delay(1.seconds)
             }
         }
     }
-
-    private val _tunnelState = MutableStateFlow(TunnelModel())
-    override val tunnelState: Flow<TunnelModel> = _tunnelState.asStateFlow()
 
     private var tunnelProcess: Process? = null
 
@@ -161,7 +175,12 @@ class DashboardRepository(
                             val match = urlRegex.find(line)?.value
                             if (match != null) {
                                 urlSent = true
-                                _tunnelState.update { it.copy(isRunning = true, publicUrl = match) }
+                                _mainInfo.update {
+                                    it.copy(
+                                        isTunnelOnline = true,
+                                        publicUrl = match
+                                    )
+                                }
                                 trySend(Either.Right("Tunnel Started"))
                             }
                         }
@@ -189,25 +208,92 @@ class DashboardRepository(
         tunnelProcess?.destroy()
         tunnelProcess = null
 
-        _tunnelState.update { currentState ->
+        _mainInfo.update { currentState ->
             currentState.copy(
-                isRunning = false,
+                isTunnelOnline = false,
                 publicUrl = null
             )
         }
     }
 
-    override fun getDatabaseInfo(): Flow<DatabaseInfo> {
+    override fun getMainConfig(): Flow<MainConfigModel> {
+        return combine(
+            settingsApi.serverHost,
+            settingsApi.serverPort,
+            settingsApi.apiKey
+        ) { host, port, apiKey ->
+            MainConfigModel(
+                host = host,
+                port = port.toString(),
+                apiKey = apiKey
+            )
+        }.flowOn(Dispatchers.IO)
+    }
+
+    override fun setMainConfig(mainConfigModel: MainConfigModel): Flow<Either<String, String>> {
+        return flow<Either<String, String>> {
+            settingsApi.setServerHost(mainConfigModel.host)
+            settingsApi.setServerPort(mainConfigModel.port.toInt())
+            settingsApi.setApiKey(mainConfigModel.apiKey)
+
+            emit(Either.Right("Main configuration saved"))
+        }.catchAndDispatch()
+    }
+
+    override fun getAuthenticationInfo(): Flow<AuthenticationInfoModel> {
+        return combine(
+            settingsApi.secret,
+            settingsApi.issuer,
+            settingsApi.audience
+        ) { secret, issuer, audience ->
+            AuthenticationInfoModel(
+                secret = secret,
+                issuer = issuer,
+                audience = audience,
+            )
+        }.flowOn(Dispatchers.IO)
+    }
+
+    override fun setAuthenticationConfig(authenticationConfig: AuthenticationInfoModel): Flow<Either<String, String>> {
+        return flow<Either<String, String>> {
+            settingsApi.setSecret(authenticationConfig.secret)
+            settingsApi.setIssuer(authenticationConfig.issuer)
+            settingsApi.setAudience(authenticationConfig.audience)
+
+            emit(Either.Right("Authentication config saved"))
+        }.catchAndDispatch()
+    }
+
+    override fun getDatabaseInfo(): Flow<DatabaseInfoModel> {
         return combine(
             applicationDatabase.tableDao.getList(),
             settingsApi.databaseOperation
         ) { tableWithFieldsEntities, operations ->
-            DatabaseInfo(
+            DatabaseInfoModel(
                 tables = tableWithFieldsEntities.size,
                 operations = operations,
                 size = File(fileApi.getServerDatabaseFilePath()).length().toReadableSize()
             )
-        }
+        }.flowOn(Dispatchers.IO)
+    }
+
+    override fun getStorageInfo(): Flow<StorageInfoModel> {
+        return flow {
+            val storagePath = settingsApi.storagePath.first()
+
+            while (currentCoroutineContext().isActive) {
+                val fullSize = fileApi.getStorageFullSize()
+                val freeSize = fileApi.getStorageFreeSize()
+
+                val storage = StorageInfoModel(
+                    storagePath = storagePath,
+                    totalSize = fullSize.toReadableSize(),
+                    usedSize = (fullSize - freeSize).toReadableSize()
+                )
+
+                emit(storage)
+            }
+        }.flowOn(Dispatchers.IO)
     }
 
     override fun getCalls(): Flow<Either<String, List<CallModel>>> {

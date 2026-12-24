@@ -7,10 +7,10 @@ import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.room.authentication.AuthenticationEntity
 import com.a.server.data.mapper.toModel
-import com.a.server.domain.model.authentication.AuthResult
+import com.a.server.domain.model.authentication.AuthResultModel
 import com.a.server.domain.model.authentication.CurrentModel
-import com.a.server.domain.model.authentication.JwtConfigurationModel
 import com.a.server.domain.model.authentication.UserModel
+import com.a.server.domain.model.dashboard.AuthenticationInfoModel
 import com.a.server.domain.repository.AuthenticationRepository
 import com.auth0.jwt.JWT
 import com.auth0.jwt.JWTVerifier
@@ -32,14 +32,14 @@ class AuthenticationRepositoryImpl(
     private val settingsApi: SettingsApi
 ): AuthenticationRepository {
 
-    override fun getJwtConfiguration(): Flow<Either<String, JwtConfigurationModel>> {
+    override fun getJwtConfiguration(): Flow<Either<String, AuthenticationInfoModel>> {
         return flow {
             combine(
                 settingsApi.secret,
                 settingsApi.issuer,
                 settingsApi.audience
             ) { secret, issuer, audience ->
-                JwtConfigurationModel(
+                AuthenticationInfoModel(
                     secret = secret,
                     issuer = issuer,
                     audience = audience
@@ -50,16 +50,16 @@ class AuthenticationRepositoryImpl(
         }.catchAndDispatch()
     }
 
-    override fun upsertJwtConfiguration(jwtConfigurationModel: JwtConfigurationModel): Flow<Either<String, String>> {
+    override fun upsertJwtConfiguration(authenticationInfoModel: AuthenticationInfoModel): Flow<Either<String, String>> {
         return flow<Either<String, String>> {
             settingsApi.setSecret(
-                secret = jwtConfigurationModel.secret
+                secret = authenticationInfoModel.secret
             )
             settingsApi.setIssuer(
-                issuer = jwtConfigurationModel.issuer
+                issuer = authenticationInfoModel.issuer
             )
             settingsApi.setAudience(
-                audience = jwtConfigurationModel.audience
+                audience = authenticationInfoModel.audience
             )
 
             emit(Either.Right("JWT Config Saved"))
@@ -138,7 +138,7 @@ class AuthenticationRepositoryImpl(
     override fun signIn(
         email: String,
         password: String
-    ): Flow<Either<String, AuthResult>> {
+    ): Flow<Either<String, AuthResultModel>> {
         return flow {
             val currentAuth = applicationDatabase.authenticationDao.getSingleByEmail(
                 email = email
@@ -150,11 +150,11 @@ class AuthenticationRepositoryImpl(
             }
 
             if (verifyPassword(currentAuth.password)) {
-                val authResult = AuthResult(
+                val authResultModel = AuthResultModel(
                     message = "Sign in success",
                     token = generateToken(currentAuth.id, currentAuth.email)
                 )
-                emit(Either.Right(authResult))
+                emit(Either.Right(authResultModel))
             } else {
                 emit(Either.Left("Email or password incorrect"))
             }
@@ -164,7 +164,7 @@ class AuthenticationRepositoryImpl(
     override fun signUp(
         email: String,
         password: String
-    ): Flow<Either<String, AuthResult>> {
+    ): Flow<Either<String, AuthResultModel>> {
         return flow {
             val currentAuth = applicationDatabase.authenticationDao.getSingleByEmail(
                 email = email
@@ -185,7 +185,7 @@ class AuthenticationRepositoryImpl(
                 )
             )
 
-            val result = AuthResult(
+            val result = AuthResultModel(
                 message = "Sign up success",
                 token = generateToken(userId, email)
             )

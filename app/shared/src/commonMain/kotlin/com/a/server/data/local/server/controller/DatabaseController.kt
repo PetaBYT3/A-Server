@@ -2,8 +2,8 @@ package com.a.server.data.local.server.controller
 
 import arrow.core.getOrElse
 import com.a.server.data.local.server.request.DeleteDataRequest
-import com.a.server.data.local.server.request.ExecuteDataRequest
 import com.a.server.data.local.server.request.GetDataRequest
+import com.a.server.data.local.server.request.RunSqlRequest
 import com.a.server.data.local.server.request.UpsertDataRequest
 import com.a.server.data.local.server.response.BasicResponse
 import com.a.server.data.local.server.response.DataResponse
@@ -148,8 +148,8 @@ class DatabaseController(
                     }
                 }
 
-                post("/execute") {
-                    val request = call.receive<ExecuteDataRequest>()
+                post("/run") {
+                    val request = call.receive<RunSqlRequest>()
 
                     databaseRepository.executeSql(
                         query = request.query

@@ -8,6 +8,7 @@ import com.a.server.domain.model.sqlite.TableWithFieldsModel
 import kotlinx.coroutines.flow.Flow
 
 interface DatabaseRepository {
+
     fun executeSql(query: String): Flow<Either<String, String>>
     fun getTables(): Flow<Either<String, List<TableWithFieldsModel>>>
     fun getTable(name: String): Flow<Either<String, TableCompleteModel>>
@@ -17,4 +18,5 @@ interface DatabaseRepository {
     fun getRowsWithRelation(tableName: String): Flow<Either<String, List<MixedRowModel>>>
     fun upsertRow(tableName: String, rows: List<RowModel>): Flow<Either<String, String>>
     fun deleteRow(tableName: String, columnName: String, values: List<Any>): Flow<Either<String, String>>
+
 }

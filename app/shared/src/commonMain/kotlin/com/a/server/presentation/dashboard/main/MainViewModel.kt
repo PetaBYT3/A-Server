@@ -3,16 +3,9 @@ package com.a.server.presentation.dashboard.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.a.server.core.manager.SystemManager
-import com.a.server.domain.repository.AuthenticationRepository
 import com.a.server.domain.repository.DashboardRepository
-import com.a.server.domain.repository.DatabaseRepository
-import com.a.server.domain.repository.SettingsRepository
-import com.a.server.domain.repository.StorageRepository
 import com.a.server.navigation.NavigationEffect
-import com.a.server.navigation.NavigationEffect.ShowSnackBar
 import com.a.server.presentation.ScreenEffect
-import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.absolutePath
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
@@ -24,10 +17,6 @@ import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
 class MainViewModel(
-    private val settingsRepository: SettingsRepository,
-    private val authenticationRepository: AuthenticationRepository,
-    private val databaseRepository: DatabaseRepository,
-    private val storageRepository: StorageRepository,
     private val dashboardRepository: DashboardRepository,
     private val screenEffect: ScreenEffect
 ): ViewModel() {
@@ -38,72 +27,42 @@ class MainViewModel(
     val state = _state.asStateFlow()
 
     init {
-        getServerConfiguration()
-        getServerState()
-        getTunnelState()
-        getJwtConfiguration()
-        getStorageState()
+        getMainConfig()
+        getMainInfo()
+        getAuthenticationInfo()
         getDatabaseInfo()
+        getStorageInfo()
         getCalls()
     }
 
-    private fun getServerConfiguration() {
+    private fun getMainConfig() {
         viewModelScope.launch {
-            settingsRepository.getServerConfiguration().collect { either ->
-                either.onRight { serverConfigurationModel ->
-                    _state.update { currentState ->
-                        currentState.copy(
-                            serverConfiguration = serverConfigurationModel,
-                            serverConfigurationToEdit = serverConfigurationModel
-                        )
-                    }
-                }.onLeft { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }
-            }
-        }
-    }
-
-    private fun getServerState() {
-        viewModelScope.launch {
-            dashboardRepository.serverState.collect { serverModel ->
+            dashboardRepository.getMainConfig().collect { mainConfigModel ->
                 _state.update { currentState ->
-                    currentState.copy(server = serverModel)
+                    currentState.copy(mainConfiguration = mainConfigModel)
                 }
             }
         }
     }
 
-    private fun getTunnelState() {
+    private fun getMainInfo() {
         viewModelScope.launch {
-            dashboardRepository.tunnelState.collect { tunnelModel ->
+            dashboardRepository.mainInfo.collect { mainInfoModel ->
                 _state.update { currentState ->
-                    currentState.copy(tunnel = tunnelModel)
+                    currentState.copy(main = mainInfoModel)
                 }
             }
         }
     }
 
-    private fun getJwtConfiguration() {
+    private fun getAuthenticationInfo() {
         viewModelScope.launch {
-            authenticationRepository.getJwtConfiguration().collect { either ->
-                either.onRight { jwtConfiguration ->
-                    _state.update { currentState ->
-                        currentState.copy(
-                            jwtConfigurationModel = jwtConfiguration,
-                            jwtConfigurationModelToUpsert = jwtConfiguration
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun getStorageState() {
-        viewModelScope.launch {
-            storageRepository.storageState.collect { storageModel ->
+            dashboardRepository.getAuthenticationInfo().collect { authenticationInfo ->
                 _state.update { currentState ->
-                    currentState.copy(storageState = storageModel)
+                    currentState.copy(
+                        authenticationToUpsert = authenticationInfo,
+                        authentication = authenticationInfo
+                    )
                 }
             }
         }
@@ -114,6 +73,16 @@ class MainViewModel(
             dashboardRepository.getDatabaseInfo().collect { databaseInfo ->
                 _state.update { currentState ->
                     currentState.copy(database = databaseInfo)
+                }
+            }
+        }
+    }
+
+    private fun getStorageInfo() {
+        viewModelScope.launch {
+            dashboardRepository.getStorageInfo().collect { storageInfo ->
+                _state.update { currentState ->
+                    currentState.copy(storage = storageInfo)
                 }
             }
         }
@@ -133,27 +102,27 @@ class MainViewModel(
 
     fun onAction(action: MainAction) {
         when (action) {
-            MainAction.ToggleInfoSettingsDialog -> {
+            MainAction.ToggleMainConfigDialog -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        isInfoSettingsDialogVisible = !currentState.isInfoSettingsDialogVisible
+                        isMainConfigDialogVisible = !currentState.isMainConfigDialogVisible
                     )
                 }
             }
-            is MainAction.ServerHostTextField -> {
+            is MainAction.HostTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
+                        mainConfiguration = currentState.mainConfiguration.copy(
                             host = action.newHost
                         )
                     )
                 }
             }
-            is MainAction.ServerPortTextField -> {
+            is MainAction.PortTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
-                            port = action.newPort.toInt()
+                        mainConfiguration = currentState.mainConfiguration.copy(
+                            port = action.newPort
                         )
                     )
                 }
@@ -161,24 +130,14 @@ class MainViewModel(
             is MainAction.ApiKeyTextField -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
-                            host = action.newKey
+                        mainConfiguration = currentState.mainConfiguration.copy(
+                            apiKey = action.newKey
                         )
                     )
                 }
             }
-            MainAction.GenerateApiKey -> {
-                generateApiKey()
-            }
-            MainAction.SaveInfo -> {
-                saveInfo()
-            }
-            MainAction.ToggleApiKeyVisibility -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        isApiKeyVisible = !currentState.isApiKeyVisible
-                    )
-                }
+            MainAction.SaveConfig -> {
+                saveConfig()
             }
             MainAction.ToggleServer -> {
                 toggleServer()
@@ -186,83 +145,39 @@ class MainViewModel(
             MainAction.ToggleTunnel -> {
                 toggleTunnel()
             }
-            is MainAction.ChangeStorage -> {
-                changeStorage(action.platformFile)
-            }
-
-            MainAction.ShowAndDismissJwtConfigurationDialog -> {
+            MainAction.ToggleAuthenticationDialog -> {
                 _state.update { currentState ->
                     currentState.copy(
-                        isJwtSettingsDialogVisible = !currentState.isJwtSettingsDialogVisible
+                        isAuthenticationDialogVisible = !currentState.isAuthenticationDialogVisible
                     )
                 }
             }
-            is MainAction.JwtSecretTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        jwtConfigurationModelToUpsert = currentState.jwtConfigurationModelToUpsert.copy(
-                            secret = action.newSecret
-                        )
-                    )
-                }
+            is MainAction.SecretTextField -> {
+                secretTextField(action.newSecret)
             }
-            is MainAction.JwtIssuerTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        jwtConfigurationModelToUpsert = currentState.jwtConfigurationModelToUpsert.copy(
-                            issuer = action.newIssuer
-                        )
-                    )
-                }
+            is MainAction.IssuerTextField -> {
+                issuerTextField(action.newIssuer)
             }
-            is MainAction.JwtAudienceTextField -> {
-                _state.update { currentState ->
-                    currentState.copy(
-                        jwtConfigurationModelToUpsert = currentState.jwtConfigurationModelToUpsert.copy(
-                            audience = action.newAudience
-                        )
-                    )
-                }
+            is MainAction.AudienceTextField -> {
+                audienceTextField(action.newAudience)
             }
-            MainAction.SaveJwtConfiguration -> {
-                saveJwtConfiguration()
-            }
-
-            is MainAction.CopyText -> {
-                viewModelScope.launch {
-                    systemManager.copyText(action.text)
-                    screenEffect.sendEffect(ShowSnackBar(action.message))
-                }
+            MainAction.UpsertAuthentication -> {
+                upsertAuthentication()
             }
 
             is MainAction.DeleteCallLog -> {
                 deleteCallLog(action.id)
             }
-        }
-    }
-
-    private fun generateApiKey() {
-        viewModelScope.launch {
-            settingsRepository.generateApiKey().collect { either ->
-                either.onRight { apiKey ->
-                    _state.update { currentState ->
-                        currentState.copy(
-                            serverConfigurationToEdit = currentState.serverConfigurationToEdit.copy(
-                                apiKey = apiKey
-                            )
-                        )
-                    }
-                }.onLeft { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }
+            is MainAction.CopyText -> {
+                copyText(action.text, action.message)
             }
         }
     }
 
-    private fun saveInfo() {
+    private fun saveConfig() {
         viewModelScope.launch {
-            settingsRepository.setServerConfiguration(
-                serverConfigurationModel = _state.value.serverConfigurationToEdit
+            dashboardRepository.setMainConfig(
+                mainConfigModel = _state.value.mainConfiguration
             ).collect { either ->
                 either.onRight { message ->
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
@@ -313,24 +228,40 @@ class MainViewModel(
         }
     }
 
-    private fun changeStorage(platformFile: PlatformFile) {
-        viewModelScope.launch {
-            settingsRepository.setStoragePath(
-                path = platformFile.absolutePath()
-            ).collect { either ->
-                either.onRight { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }.onLeft { message ->
-                    screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
-                }
-            }
+    private fun secretTextField(secret: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                authenticationToUpsert = currentState.authenticationToUpsert.copy(
+                    secret = secret
+                )
+            )
         }
     }
 
-    private fun saveJwtConfiguration() {
+    private fun issuerTextField(issuer: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                authenticationToUpsert = currentState.authenticationToUpsert.copy(
+                    issuer = issuer
+                )
+            )
+        }
+    }
+
+    private fun audienceTextField(audience: String) {
+        _state.update { currentState ->
+            currentState.copy(
+                authenticationToUpsert = currentState.authenticationToUpsert.copy(
+                    audience = audience
+                )
+            )
+        }
+    }
+
+    private fun upsertAuthentication() {
         viewModelScope.launch {
-            authenticationRepository.upsertJwtConfiguration(
-                jwtConfigurationModel = _state.value.jwtConfigurationModelToUpsert
+            dashboardRepository.setAuthenticationConfig(
+                authenticationConfig = _state.value.authenticationToUpsert
             ).collect { either ->
                 either.onRight { message ->
                     screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
@@ -346,6 +277,13 @@ class MainViewModel(
             dashboardRepository.deleteCall(
                 ids = listOf(id)
             ).collect()
+        }
+    }
+
+    private fun copyText(text: String, message: String) {
+        viewModelScope.launch {
+            systemManager.copyText(text)
+            screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
         }
     }
 

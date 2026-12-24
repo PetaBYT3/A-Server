@@ -17,6 +17,7 @@ import aserver.app.shared.generated.resources.method_get
 import aserver.app.shared.generated.resources.method_post
 import aserver.app.shared.generated.resources.relation_false_note
 import aserver.app.shared.generated.resources.relation_true_note
+import aserver.app.shared.generated.resources.run_sql
 import aserver.app.shared.generated.resources.sign_in
 import aserver.app.shared.generated.resources.sign_up
 import aserver.app.shared.generated.resources.upload_file
@@ -30,6 +31,7 @@ import com.a.server.data.local.server.request.DeleteDataRequest
 import com.a.server.data.local.server.request.DeleteFileRequest
 import com.a.server.data.local.server.request.DownloadFileRequest
 import com.a.server.data.local.server.request.GetDataRequest
+import com.a.server.data.local.server.request.RunSqlRequest
 import com.a.server.data.local.server.request.UploadFileRequest
 import com.a.server.data.local.server.request.UpsertDataRequest
 import com.a.server.data.local.server.response.AuthenticationResponse
@@ -263,6 +265,36 @@ class Documentation {
                         body = BasicResponse(
                             success = true,
                             message = "Upsert Success"
+                        ).toPrettyJson()
+                    )
+                )
+            ),
+            ApiModel(
+                category = ApiCategory.DATABASE,
+                api = Api.RUN_SQL,
+                title = getString(Res.string.run_sql),
+                icon = UiIcon.Resource(Res.drawable.database_24px),
+                route = "/database/run",
+                method = getString(Res.string.method_post),
+                requests = listOf(
+                    RequestResponseModel(
+                        header = listOf(getString(Res.string.x_api_key)),
+                        body = RunSqlRequest(
+                            query = "SELECT * FROM `user` WHERE `name` = John Doe"
+                        ).toPrettyJson()
+                    )
+                ),
+                responses = listOf(
+                    RequestResponseModel(
+                        body = DataResponse(
+                            success = true,
+                            message = "Run success",
+                            data = listOf(
+                                buildJsonObject {
+                                    put("id", "1")
+                                    put("name", "John Doe")
+                                }
+                            )
                         ).toPrettyJson()
                     )
                 )
