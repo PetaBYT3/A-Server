@@ -4,7 +4,7 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import com.a.server.data.local.platform.DirectoryApi
+import com.a.server.data.local.file.FileApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.room.RoomConverters
 import com.russhwolf.settings.ObservableSettings
@@ -30,8 +30,8 @@ class CommonModule {
     }
 
     @Single
-    fun provideApplicationDatabase(directoryApi: DirectoryApi): ApplicationDatabase {
-        return Room.databaseBuilder<ApplicationDatabase>(directoryApi.getApplicationDatabasePath())
+    fun provideApplicationDatabase(fileApi: FileApi): ApplicationDatabase {
+        return Room.databaseBuilder<ApplicationDatabase>(fileApi.getServerDatabaseFilePath())
             .setDriver(BundledSQLiteDriver())
             .addColumnTypeConverter(RoomConverters())
             .setQueryCoroutineContext(Dispatchers.IO)

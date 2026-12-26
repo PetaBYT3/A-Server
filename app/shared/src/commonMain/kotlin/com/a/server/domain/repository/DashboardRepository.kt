@@ -22,6 +22,8 @@ interface DashboardRepository {
     fun getDatabaseInfo(): Flow<DatabaseInfoModel>
     fun getStorageInfo(): Flow<StorageInfoModel>
 
+    suspend fun generateRandomKey(): String
+
     fun getCalls(): Flow<Either<String, List<CallModel>>>
     fun deleteCall(ids: List<String>): Flow<Either<String, String>>
 

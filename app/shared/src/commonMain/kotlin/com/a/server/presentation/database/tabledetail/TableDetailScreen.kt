@@ -130,7 +130,8 @@ private fun Content(
                     )
                     IconButton(
                         onClick = { onAction(TableDetailAction.ShowUpsertRowDialog("")) },
-                        content = { Icon(Icons.Rounded.Add, null) }
+                        content = { Icon(Icons.Rounded.Add, null) },
+                        enabled = state.isTableCompleteError != null
                     )
                     IconButton(
                         onClick = { onAction(TableDetailAction.DeleteRowDialog) },

@@ -10,6 +10,8 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import org.json.JSONObject
 import org.koin.core.annotation.Single
@@ -29,10 +31,12 @@ actual class TunnelApiImpl(
 
     override suspend fun generateProcessBuilder(host: String, port: String): ProcessBuilder? {
         val binaryFile = File(context.applicationInfo.nativeLibraryDir, "libcloudflared.so")
-        val registration = registerQuickTunnel() ?: return null
+        if (!binaryFile.exists()) return null
 
+        val registration = registerQuickTunnel() ?: return null
         val cacheDir = context.cacheDir
-        val credentialFile = File(cacheDir, "tunnel_credential.json").apply {
+
+        val credentialFile = File(cacheDir, "tunnel_creds.json").apply {
             writeText(
                 buildJsonObject {
                     put("AccountTag", registration.accountTag)
@@ -42,30 +46,30 @@ actual class TunnelApiImpl(
             )
         }
 
-        val configurationFile = File(cacheDir, "tunnel_configuration.yml").apply {
+        val configFile = File(cacheDir, "tunnel_config.yml").apply {
             writeText(
                 """
-                    tunnel: ${registration.tunnelId}
-                    credentials-file: ${credentialFile.absolutePath}
-                    protocol: http2
-                    ingress:
-                        - hostname: ${registration.hostName}
-                          service: http://$host:$port
-                        - service: http_status:404
+                tunnel: ${registration.tunnelId}
+                credentials-file: ${credentialFile.absolutePath}
+                protocol: http2
+                ingress:
+                  - hostname: ${registration.hostname}
+                    service: http://$host:$port
+                  - service: http_status:404
                 """.trimIndent()
             )
         }
 
-        val edgeIps = resolveEdgeIpV4(listOf("region1.v2.argotunnel.com", "region2.v2.argotunnel.com"))
-        if (edgeIps.isEmpty()) {
-            return null
-        }
+        val edgeIps = resolveEdgeIpV4(
+            listOf("region1.v2.argotunnel.com", "region2.v2.argotunnel.com")
+        )
+        if (edgeIps.isEmpty()) return null
 
         val command = buildList {
             add(binaryFile.absolutePath)
             add("tunnel")
             add("--config")
-            add(configurationFile.absolutePath)
+            add(configFile.absolutePath)
             add("--edge-ip-version")
             add("4")
             add("--no-autoupdate")
@@ -79,42 +83,47 @@ actual class TunnelApiImpl(
 
         return ProcessBuilder(command)
             .directory(cacheDir)
+            .redirectErrorStream(true)
+            .apply {
+                environment()["HOME"] = cacheDir.absolutePath
+                environment()["TMPDIR"] = cacheDir.absolutePath
+            }
     }
 
-    private suspend fun registerQuickTunnel(): TunnelRegistration? {
-        val response = httpClient.post("https://api.trycloudflare.com/tunnel") {
-            contentType(ContentType.Application.Json)
-            setBody("{}")
-        }
+    private suspend fun registerQuickTunnel(): TunnelRegistration? = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = httpClient.post("https://api.trycloudflare.com/tunnel") {
+                contentType(ContentType.Application.Json)
+                setBody("{}")
+            }
+            if (!response.status.isSuccess()) return@runCatching null
 
-        if (!response.status.isSuccess()) {
-            return null
-        }
-
-        val body = response.bodyAsText()
-        val result = JSONObject(body).getJSONObject("result")
-
-        return TunnelRegistration(
-            tunnelId = result.getString("id"),
-            hostName = result.getString("hostname"),
-            accountTag = result.getString("account_tag"),
-            secret = result.getString("secret")
-        )
+            val result = JSONObject(response.bodyAsText()).getJSONObject("result")
+            TunnelRegistration(
+                tunnelId = result.getString("id"),
+                hostname = result.getString("hostname"),
+                accountTag = result.getString("account_tag"),
+                secret = result.getString("secret")
+            )
+        }.getOrNull()
     }
 
-    private fun resolveEdgeIpV4(hosts: List<String>): List<String> {
-        return buildList {
+    private suspend fun resolveEdgeIpV4(hosts: List<String>): List<String> = withContext(Dispatchers.IO) {
+        buildList {
             hosts.forEach { host ->
-                InetAddress.getAllByName(host).filterIsInstance<Inet4Address>().forEach {
-                    add("${it.hostAddress}:7844")
+                runCatching {
+                    InetAddress.getAllByName(host)
+                        .filterIsInstance<Inet4Address>()
+                        .mapNotNull { it.hostAddress }
+                        .forEach { add("$it:7844") }
                 }
             }
-        }
+        }.distinct()
     }
 
     private data class TunnelRegistration(
         val tunnelId: String,
-        val hostName: String,
+        val hostname: String,
         val accountTag: String,
         val secret: String
     )

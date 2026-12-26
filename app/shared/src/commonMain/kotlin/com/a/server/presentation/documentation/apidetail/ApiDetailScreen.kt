@@ -37,8 +37,8 @@ import aserver.app.shared.generated.resources.request_body
 import aserver.app.shared.generated.resources.request_header
 import aserver.app.shared.generated.resources.response_body
 import aserver.app.shared.generated.resources.x_api_key
-import com.a.server.core.util.toPrettyJson
 import com.a.server.data.local.server.response.CurrentResponse
+import com.a.server.data.mapper.toPrettyJson
 import com.a.server.domain.model.documentation.Api
 import com.a.server.domain.model.documentation.ApiCategory
 import com.a.server.domain.model.documentation.ApiModel

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GeneratingTokens
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,8 +78,8 @@ fun MainDialog(
                 label = { Text(text = stringResource(Res.string.api_key)) },
                 trailingIcon = {
                     IconButton(
-                        onClick = {  },
-                        content = { Icon(Icons.Rounded.GeneratingTokens, null) }
+                        onClick = { onAction(MainAction.GenerateApiKey) },
+                        content = { Icon(Icons.Rounded.Repeat, null) }
                     )
                 },
                 singleLine = true
@@ -107,7 +107,13 @@ fun MainDialog(
                     .fillMaxWidth(),
                 value = state.authenticationToUpsert.secret,
                 onValueChange = { onAction(MainAction.SecretTextField(it)) },
-                label = { Text(text = stringResource(Res.string.secret)) }
+                label = { Text(text = stringResource(Res.string.secret)) },
+                trailingIcon = {
+                    IconButton(
+                        onClick = { onAction(MainAction.GenerateRandomSecret) },
+                        content = { Icon(Icons.Rounded.Repeat, null) }
+                    )
+                }
             )
             TextField(
                 modifier = Modifier

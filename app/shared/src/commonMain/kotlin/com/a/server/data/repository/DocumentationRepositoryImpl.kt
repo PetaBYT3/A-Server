@@ -1,8 +1,8 @@
 package com.a.server.data.repository
 
 import arrow.core.Either
-import com.a.server.core.util.catchAndDispatch
 import com.a.server.data.local.bundled.Documentation
+import com.a.server.data.util.catchAndDispatch
 import com.a.server.domain.model.documentation.Api
 import com.a.server.domain.model.documentation.ApiModel
 import com.a.server.domain.repository.DocumentationRepository

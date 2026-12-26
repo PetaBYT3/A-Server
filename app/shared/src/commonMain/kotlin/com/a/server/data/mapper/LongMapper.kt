@@ -1,7 +1,9 @@
-package com.a.server.core.util
+package com.a.server.data.mapper
 
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.pow
+import kotlin.math.roundToLong
 import kotlin.time.Instant
 
 private val shortMonths = arrayOf(
@@ -59,4 +61,30 @@ fun Long?.toFormattedDateTime(
     val minute = localDateTime.minute.toString().padStart(2, '0')
 
     return "$monthName $day $year $hour:$minute"
+}
+
+fun Long.toReadableSize(decimals: Int = 2): String {
+    if (this <= 0) return "0.00 B"
+
+    val bytes = this.toDouble()
+    val k = 1024.0
+    val units = arrayOf("B", "KB", "MB", "GB", "TB", "PB")
+
+    val i = (kotlin.math.log10(bytes) / kotlin.math.log10(k)).toInt().coerceIn(0, units.lastIndex)
+    val value = bytes / k.pow(i.toDouble())
+
+    return "${value.format(decimals)} ${units[i]}"
+}
+
+private fun Double.format(digits: Int): String {
+    var multiplier = 1.0
+    repeat(digits) { multiplier *= 10.0 }
+
+    val rounded = (this * multiplier).roundToLong()
+    val integerPart = rounded / multiplier.toLong()
+    val decimalPart = kotlin.math.abs(rounded % multiplier.toLong())
+
+    val decimalString = decimalPart.toString().padStart(digits, '0')
+
+    return "$integerPart.$decimalString"
 }

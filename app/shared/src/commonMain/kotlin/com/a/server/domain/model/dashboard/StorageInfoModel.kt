@@ -1,6 +1,7 @@
 package com.a.server.domain.model.dashboard
 
-import com.a.server.core.util.toReadableSize
+import com.a.server.data.mapper.toReadableSize
+
 
 data class StorageInfoModel(
     val storagePath: String,

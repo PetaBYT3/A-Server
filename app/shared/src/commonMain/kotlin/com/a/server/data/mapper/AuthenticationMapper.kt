@@ -1,6 +1,5 @@
 package com.a.server.data.mapper
 
-import com.a.server.core.util.toFormattedDate
 import com.a.server.data.local.room.authentication.AuthenticationEntity
 import com.a.server.domain.model.authentication.UserModel
 

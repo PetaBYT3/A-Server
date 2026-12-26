@@ -2,10 +2,9 @@ package com.a.server.presentation.dashboard.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.a.server.core.manager.SystemManager
 import com.a.server.domain.repository.DashboardRepository
 import com.a.server.navigation.NavigationEffect
-import com.a.server.presentation.ScreenEffect
+import com.a.server.presentation.util.ScreenEffect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
@@ -20,8 +19,6 @@ class MainViewModel(
     private val dashboardRepository: DashboardRepository,
     private val screenEffect: ScreenEffect
 ): ViewModel() {
-
-    private val systemManager = SystemManager()
 
     private val _state = MutableStateFlow(MainState())
     val state = _state.asStateFlow()
@@ -136,6 +133,9 @@ class MainViewModel(
                     )
                 }
             }
+            MainAction.GenerateApiKey -> {
+                generateApiKey()
+            }
             MainAction.SaveConfig -> {
                 saveConfig()
             }
@@ -155,6 +155,9 @@ class MainViewModel(
             is MainAction.SecretTextField -> {
                 secretTextField(action.newSecret)
             }
+            MainAction.GenerateRandomSecret -> {
+                generateRandomSecret()
+            }
             is MainAction.IssuerTextField -> {
                 issuerTextField(action.newIssuer)
             }
@@ -164,12 +167,26 @@ class MainViewModel(
             MainAction.UpsertAuthentication -> {
                 upsertAuthentication()
             }
-
+            MainAction.ClearCallLog -> {
+                clearCallLog()
+            }
             is MainAction.DeleteCallLog -> {
                 deleteCallLog(action.id)
             }
             is MainAction.CopyText -> {
                 copyText(action.text, action.message)
+            }
+        }
+    }
+
+    private fun generateApiKey() {
+        viewModelScope.launch {
+            _state.update { currentState ->
+                currentState.copy(
+                    mainConfiguration = currentState.mainConfiguration.copy(
+                        apiKey = dashboardRepository.generateRandomKey()
+                    )
+                )
             }
         }
     }
@@ -238,6 +255,18 @@ class MainViewModel(
         }
     }
 
+    private fun generateRandomSecret() {
+        viewModelScope.launch {
+            _state.update { currentState ->
+                currentState.copy(
+                    authenticationToUpsert = currentState.authenticationToUpsert.copy(
+                        secret = dashboardRepository.generateRandomKey()
+                    )
+                )
+            }
+        }
+    }
+
     private fun issuerTextField(issuer: String) {
         _state.update { currentState ->
             currentState.copy(
@@ -272,6 +301,14 @@ class MainViewModel(
         }
     }
 
+    private fun clearCallLog() {
+        viewModelScope.launch {
+            dashboardRepository.deleteCall(
+                ids = _state.value.calls.map { it.id }
+            ).collect()
+        }
+    }
+
     private fun deleteCallLog(id: String) {
         viewModelScope.launch {
             dashboardRepository.deleteCall(
@@ -282,8 +319,7 @@ class MainViewModel(
 
     private fun copyText(text: String, message: String) {
         viewModelScope.launch {
-            systemManager.copyText(text)
-            screenEffect.sendEffect(NavigationEffect.ShowSnackBar(message))
+            screenEffect.sendEffect(NavigationEffect.CopyText(message, text))
         }
     }
 

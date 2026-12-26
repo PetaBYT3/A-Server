@@ -1,4 +1,4 @@
-package com.a.server.core.manager
+package com.a.server.data.util
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 
-class JobManager(
+class JobManagerUtil(
     private val scope: CoroutineScope
 ) {
     private val activeJobs = mutableMapOf<String, Job>()

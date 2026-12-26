@@ -1,17 +1,19 @@
 package com.a.server.data.repository
 
 import arrow.core.Either
-import com.a.server.core.manager.JobManager
-import com.a.server.core.util.catchAndDispatch
-import com.a.server.core.util.toFormattedDuration
-import com.a.server.core.util.toReadableSize
-import com.a.server.core.util.urlRegex
 import com.a.server.data.local.binary.TunnelApi
 import com.a.server.data.local.file.FileApi
 import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.server.ServerApi
+import com.a.server.data.mapper.toFormattedDuration
+import com.a.server.data.mapper.toHex
 import com.a.server.data.mapper.toModel
+import com.a.server.data.mapper.toReadableSize
+import com.a.server.data.mapper.urlRegex
+import com.a.server.data.util.JobManagerUtil
+import com.a.server.data.util.catchAndDispatch
+import com.a.server.data.util.generateRandomSecureBytes
 import com.a.server.domain.model.dashboard.AuthenticationInfoModel
 import com.a.server.domain.model.dashboard.CallModel
 import com.a.server.domain.model.dashboard.DatabaseInfoModel
@@ -51,12 +53,13 @@ class DashboardRepository(
 ): DashboardRepository {
 
     private companion object {
-        const val SERVER_JOB = "serverJob"
         const val COUNT_JOB = "countJob"
+        const val SERVER_JOB = "serverJob"
+        const val TUNNEL_JOB = "tunnelJob"
     }
 
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val jobs = JobManager(repositoryScope)
+    private val jobs = JobManagerUtil(repositoryScope)
 
     private val _mainInfo = MutableStateFlow(MainInfoModel.createInitial())
     override val mainInfo: Flow<MainInfoModel> = combine(
@@ -166,7 +169,7 @@ class DashboardRepository(
 
             tunnelProcess = process.redirectErrorStream(true).start()
 
-            val readerJob = launch(Dispatchers.IO) {
+            jobs.launchJob(TUNNEL_JOB) {
                 var urlSent = false
                 tunnelProcess!!.inputStream.bufferedReader().useLines { lines ->
                     for (line in lines) {
@@ -175,8 +178,8 @@ class DashboardRepository(
                             val match = urlRegex.find(line)?.value
                             if (match != null) {
                                 urlSent = true
-                                _mainInfo.update {
-                                    it.copy(
+                                _mainInfo.update { currentState ->
+                                    currentState.copy(
                                         isTunnelOnline = true,
                                         publicUrl = match
                                     )
@@ -190,13 +193,15 @@ class DashboardRepository(
                 if (!urlSent) {
                     trySend(Either.Left("Tunnel exited before URL appeared (code=$exitCode)"))
                 }
+
                 stopTunnel()
                 close()
             }
 
             awaitClose {
-                readerJob.cancel()
-                stopTunnel()
+                repositoryScope.launch {
+                    stopTunnel()
+                }
             }
         }.catch { throwable ->
             stopTunnel()
@@ -204,9 +209,11 @@ class DashboardRepository(
         }.flowOn(Dispatchers.IO)
     }
 
-    private fun stopTunnel() {
+    private suspend fun stopTunnel() {
         tunnelProcess?.destroy()
         tunnelProcess = null
+
+        jobs.stopJob(TUNNEL_JOB)
 
         _mainInfo.update { currentState ->
             currentState.copy(
@@ -296,6 +303,10 @@ class DashboardRepository(
         }.flowOn(Dispatchers.IO)
     }
 
+    override suspend fun generateRandomKey(): String {
+        return generateRandomSecureBytes().toHex()
+    }
+
     override fun getCalls(): Flow<Either<String, List<CallModel>>> {
         return flow<Either<String, List<CallModel>>> {
             applicationDatabase.callDao.getCalls().collect { callEntities ->
@@ -312,6 +323,7 @@ class DashboardRepository(
             applicationDatabase.callDao.deleteCall(
                 ids = ids
             )
+
             emit(Either.Right("Call log deleted"))
         }.catchAndDispatch()
     }

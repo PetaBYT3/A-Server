@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.a.server.presentation.util.SystemAction
 import kotlinx.coroutines.flow.Flow
 import org.koin.compose.koinInject
 
@@ -13,7 +14,8 @@ import org.koin.compose.koinInject
 fun EffectLauncher(
     snackBarHostState: SnackbarHostState,
     screenNavigationEffect: Flow<NavigationEffect>,
-    navigationState: NavigationState = koinInject()
+    navigationState: NavigationState = koinInject(),
+    systemAction: SystemAction = koinInject()
 ) {
     val lifeCycleOwner = LocalLifecycleOwner.current
 
@@ -29,6 +31,15 @@ fun EffectLauncher(
                     }
                     NavigationEffect.NavigateBack -> {
                         navigationState.navigateBack()
+                    }
+                    is NavigationEffect.CopyText -> {
+                        systemAction.copyText(
+                            text = effect.text
+                        )
+                        snackBarHostState.showSnackbar(
+                            message = effect.message,
+                            withDismissAction = true
+                        )
                     }
                 }
             }

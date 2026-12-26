@@ -1,12 +1,12 @@
 package com.a.server.data.repository
 
 import arrow.core.Either
-import com.a.server.core.util.catchAndDispatch
 import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.sqlite.ServerDatabaseApi
 import com.a.server.data.mapper.toEntity
 import com.a.server.data.mapper.toModel
+import com.a.server.data.util.catchAndDispatch
 import com.a.server.domain.model.sqlite.FieldRole
 import com.a.server.domain.model.sqlite.MixedRowModel
 import com.a.server.domain.model.sqlite.RawCellModel

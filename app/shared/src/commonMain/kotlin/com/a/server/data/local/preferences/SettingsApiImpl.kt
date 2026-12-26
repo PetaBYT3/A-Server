@@ -2,7 +2,9 @@
 
 package com.a.server.data.local.preferences
 
-import com.a.server.data.local.platform.DirectoryApi
+import com.a.server.data.local.file.FileApi
+import com.a.server.data.mapper.toHex
+import com.a.server.data.util.generateRandomSecureBytes
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.getIntStateFlow
@@ -18,7 +20,7 @@ import org.koin.core.annotation.Single
 @Single
 class SettingsApiImpl(
     private val observableSettings: ObservableSettings,
-    private val directoryApi: DirectoryApi
+    private val fileApi: FileApi
 ): SettingsApi {
 
     private val settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -63,7 +65,7 @@ class SettingsApiImpl(
     override val apiKey: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
         key = API_KEY,
-        defaultValue = ""
+        defaultValue = generateRandomSecureBytes().toHex()
     )
 
     override suspend fun setApiKey(apiKey: String) {
@@ -76,7 +78,7 @@ class SettingsApiImpl(
     override val secret: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
         key = SECRET,
-        defaultValue = "",
+        defaultValue = generateRandomSecureBytes().toHex(),
     )
 
     override suspend fun setSecret(secret: String) {
@@ -89,7 +91,7 @@ class SettingsApiImpl(
     override val issuer: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
         key = ISSUER,
-        defaultValue = ""
+        defaultValue = "A Server"
     )
 
     override suspend fun setIssuer(issuer: String) {
@@ -102,7 +104,7 @@ class SettingsApiImpl(
     override val audience: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
         key = AUDIENCE,
-        defaultValue = ""
+        defaultValue = "A Client"
     )
 
     override suspend fun setAudience(audience: String) {
@@ -128,7 +130,7 @@ class SettingsApiImpl(
     override val storagePath: StateFlow<String> = observableSettings.getStringStateFlow(
         coroutineScope = settingsScope,
         key = STORAGE_PATH,
-        defaultValue = directoryApi.getStoragePath()
+        defaultValue = fileApi.getStoragePath()
     )
 
     override suspend fun setStoragePath(path: String) {

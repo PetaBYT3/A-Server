@@ -24,7 +24,6 @@ import aserver.app.shared.generated.resources.upload_file
 import aserver.app.shared.generated.resources.upsert_data
 import aserver.app.shared.generated.resources.upsert_data_note
 import aserver.app.shared.generated.resources.x_api_key
-import com.a.server.core.util.toPrettyJson
 import com.a.server.data.local.server.request.AuthenticationRequest
 import com.a.server.data.local.server.request.ChangePasswordRequest
 import com.a.server.data.local.server.request.DeleteDataRequest
@@ -38,6 +37,7 @@ import com.a.server.data.local.server.response.AuthenticationResponse
 import com.a.server.data.local.server.response.BasicResponse
 import com.a.server.data.local.server.response.CurrentResponse
 import com.a.server.data.local.server.response.DataResponse
+import com.a.server.data.mapper.toPrettyJson
 import com.a.server.domain.model.documentation.Api
 import com.a.server.domain.model.documentation.ApiCategory
 import com.a.server.domain.model.documentation.ApiModel

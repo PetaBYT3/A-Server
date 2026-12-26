@@ -3,7 +3,7 @@ package com.a.server.data.local.sqlite
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.execSQL
-import com.a.server.data.local.platform.DirectoryApi
+import com.a.server.data.local.file.FileApi
 import com.a.server.domain.model.sqlite.CellType
 import com.a.server.domain.model.sqlite.DataType
 import com.a.server.domain.model.sqlite.FieldModel
@@ -21,12 +21,12 @@ import org.koin.core.annotation.Single
 
 @Single
 class ServerDatabaseApiImpl(
-    private val directoryApi: DirectoryApi,
-    private val sqLiteDriver: SQLiteDriver
+    private val sqLiteDriver: SQLiteDriver,
+    private val fileApi: FileApi
 ): ServerDatabaseApi {
 
     override suspend fun executeQuery(query: String) {
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             connection.prepare(query).use { statement ->
                 statement.step()
             }
@@ -62,7 +62,7 @@ class ServerDatabaseApiImpl(
             CREATE TABLE IF NOT EXISTS `$tableName` ($columnsDef)
         """.trimIndent()
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             connection.execSQL("PRAGMA foreign_keys = ON;")
             connection.prepare(sql).use { statement ->
                 statement.step()
@@ -71,7 +71,7 @@ class ServerDatabaseApiImpl(
     }
 
     override suspend fun deleteTable(names: List<String>) {
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             names.forEach { tableName ->
                 val sql = "DROP TABLE IF EXISTS `$tableName`"
                 connection.prepare(sql).use { statement ->
@@ -88,7 +88,7 @@ class ServerDatabaseApiImpl(
         val sql = "SELECT $columnNames FROM `${tableWithFields.table.name}`"
         val rowList = mutableListOf<RowModel>()
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             connection.prepare(sql).use { statement ->
                 while (statement.step()) {
                     val cellList = mutableListOf<RawCellModel>()
@@ -119,7 +119,7 @@ class ServerDatabaseApiImpl(
         val relationLookupMap = mutableMapOf<String, Map<String, RowModel>>()
         val rowList = mutableListOf<MixedRowModel>()
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             val foreignFields = mainTable.fields.filter { field ->
                 field.role == FieldRole.FOREIGN &&
                         !field.tableReference.isNullOrBlank() &&
@@ -211,7 +211,7 @@ class ServerDatabaseApiImpl(
         val sql = "SELECT * FROM `$tableName` WHERE `$primaryColumnName` = ?"
         val cellList = mutableListOf<RawCellModel>()
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             connection.prepare(sql).use { statement ->
                 statement.bindText(1, rowId)
 
@@ -236,7 +236,7 @@ class ServerDatabaseApiImpl(
     override suspend fun deleteRow(tableName: String, columnName: String, rowIds: List<String>) {
         if (rowIds.isEmpty()) return
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             val sql = "DELETE FROM `$tableName` WHERE `$columnName` = ?"
 
             connection.prepare(sql).use { statement ->
@@ -255,7 +255,7 @@ class ServerDatabaseApiImpl(
     ) {
         if (rows.isEmpty()) return
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             connection.execSQL("BEGIN TRANSACTION")
             try {
                 val groupedByColumns = rows
@@ -321,7 +321,7 @@ class ServerDatabaseApiImpl(
         val sql = "SELECT * FROM `$tableName`"
         val resultList = mutableListOf<JsonObject>()
 
-        sqLiteDriver.open(directoryApi.getServerDatabasePath()).use { connection ->
+        sqLiteDriver.open(fileApi.getServerDatabaseFilePath()).use { connection ->
             connection.prepare(sql).use { statement ->
                 val columnCount = statement.getColumnCount()
                 val columnNames = (0 until columnCount).map { index ->

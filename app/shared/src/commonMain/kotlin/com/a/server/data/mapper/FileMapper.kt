@@ -1,6 +1,5 @@
 package com.a.server.data.mapper
 
-import com.a.server.core.util.toReadableSize
 import com.a.server.domain.model.storage.FileModel
 import java.io.File
 
@@ -26,4 +25,25 @@ fun Array<out File>?.toSortedFileModel(): List<FileModel> {
     }
 
     return fileModels
+}
+
+fun File.calculateSize(): Long {
+    if (!this.exists()) return 0L
+
+    if (this.isFile) return this.length()
+
+    var totalSize = 0L
+    val children = this.listFiles()
+
+    if (children != null) {
+        children.forEach { file ->
+            totalSize += if (file.isDirectory) {
+                file.calculateSize()
+            } else {
+                file.length()
+            }
+        }
+    }
+
+    return totalSize
 }

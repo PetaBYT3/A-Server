@@ -40,7 +40,7 @@ import aserver.app.shared.generated.resources.not_available
 import aserver.app.shared.generated.resources.offline
 import aserver.app.shared.generated.resources.online
 import aserver.app.shared.generated.resources.operations
-import aserver.app.shared.generated.resources.remote_base_url
+import aserver.app.shared.generated.resources.public_base_url
 import aserver.app.shared.generated.resources.secret
 import aserver.app.shared.generated.resources.size
 import aserver.app.shared.generated.resources.start_server
@@ -142,7 +142,7 @@ fun LazyListScope.mainContent(
             SegmentedListItem(
                 colors = appSegmentedListItemColorBase(),
                 shapes = appSegmentedListItemShape(2, totalData),
-                overlineContent = { Text(text = stringResource(Res.string.remote_base_url)) },
+                overlineContent = { Text(text = stringResource(Res.string.public_base_url)) },
                 content = {
                     Text(
                         text = publicUrl,
@@ -155,7 +155,7 @@ fun LazyListScope.mainContent(
                         onClick = {
                             val action = MainAction.CopyText(
                                 text = publicUrl,
-                                message = "Remote base URL copied"
+                                message = "Public base URL copied"
                             )
                             onAction(action)
                         },

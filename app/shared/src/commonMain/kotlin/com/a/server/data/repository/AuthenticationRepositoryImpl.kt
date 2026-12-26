@@ -2,11 +2,11 @@ package com.a.server.data.repository
 
 import arrow.core.Either
 import at.favre.lib.crypto.bcrypt.BCrypt
-import com.a.server.core.util.catchAndDispatch
 import com.a.server.data.local.preferences.SettingsApi
 import com.a.server.data.local.room.ApplicationDatabase
 import com.a.server.data.local.room.authentication.AuthenticationEntity
 import com.a.server.data.mapper.toModel
+import com.a.server.data.util.catchAndDispatch
 import com.a.server.domain.model.authentication.AuthResultModel
 import com.a.server.domain.model.authentication.CurrentModel
 import com.a.server.domain.model.authentication.UserModel

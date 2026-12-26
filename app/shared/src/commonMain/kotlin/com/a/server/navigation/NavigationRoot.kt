@@ -39,7 +39,6 @@ import aserver.app.shared.generated.resources.folder_select
 import aserver.app.shared.generated.resources.table_select
 import com.a.server.navigation.scene.ListDetailScene
 import com.a.server.navigation.scene.rememberListDetailSceneStrategy
-import com.a.server.presentation.ScreenEffect
 import com.a.server.presentation.authentication.userdetail.AuthenticationDetailScreen
 import com.a.server.presentation.authentication.userlist.AuthenticationListScreen
 import com.a.server.presentation.dashboard.main.DashboardMainScreen
@@ -53,6 +52,7 @@ import com.a.server.presentation.storage.filelist.FileListScreen
 import com.a.server.presentation.storage.folderlist.FolderListScreen
 import com.a.server.presentation.ui.DetailPlaceholder
 import com.a.server.presentation.ui.FadeAnimatedContent
+import com.a.server.presentation.util.ScreenEffect
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 

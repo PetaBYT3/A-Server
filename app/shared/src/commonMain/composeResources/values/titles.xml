@@ -16,7 +16,7 @@
 
     <string name="local_base_url">Local Base URL</string>
     <string name="server_not_started">Server Not Started</string>
-    <string name="remote_base_url">Remote Base URL</string>
+    <string name="public_base_url">Public Base URL</string>
     <string name="tunnel_not_started">Tunnel Not Started</string>
     <string name="api_key">API Key</string>
     <string name="secret">Secret</string>

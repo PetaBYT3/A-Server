@@ -23,6 +23,7 @@
     <string name="copied">Copied</string>
     <string name="run">Run</string>
 
+    <string name="api_call_log">API Call Log</string>
     <string name="authenticate">Current Auth</string>
     <string name="sign_up">Sign Up</string>
     <string name="sign_in">Sign In</string>

@@ -16,9 +16,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.ChangeCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -166,7 +166,7 @@ fun TableListDialog(
                             )
                             IconButton(
                                 onClick = { onAction(TableListAction.FieldRoleToggle(fieldModel.id)) },
-                                content = { Icon(Icons.Rounded.ChangeCircle, null) }
+                                content = { Icon(Icons.Rounded.Repeat, null) }
                             )
                             IconButton(
                                 onClick = { onAction(TableListAction.RemoveField(fieldModel.id)) },

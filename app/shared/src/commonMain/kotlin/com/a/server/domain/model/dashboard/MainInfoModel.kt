@@ -1,6 +1,6 @@
 package com.a.server.domain.model.dashboard
 
-import com.a.server.core.util.toFormattedDuration
+import com.a.server.data.mapper.toFormattedDuration
 
 data class MainInfoModel(
     val uptime: String,

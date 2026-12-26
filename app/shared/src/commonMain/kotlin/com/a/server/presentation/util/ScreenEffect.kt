@@ -1,4 +1,4 @@
-package com.a.server.presentation
+package com.a.server.presentation.util
 
 import com.a.server.navigation.NavigationEffect
 import kotlinx.coroutines.channels.Channel

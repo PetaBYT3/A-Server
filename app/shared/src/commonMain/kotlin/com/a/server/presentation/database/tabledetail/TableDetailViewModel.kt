@@ -6,7 +6,7 @@ import com.a.server.domain.model.sqlite.FieldRole
 import com.a.server.domain.model.sqlite.RowModel
 import com.a.server.domain.repository.DatabaseRepository
 import com.a.server.navigation.NavigationEffect
-import com.a.server.presentation.ScreenEffect
+import com.a.server.presentation.util.ScreenEffect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update

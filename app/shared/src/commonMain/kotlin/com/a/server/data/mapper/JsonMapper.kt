@@ -1,14 +1,13 @@
 package com.a.server.data.mapper
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.decodeFromJsonElement
 
-inline fun <reified T> JsonObject.decode(
-    json: Json = Json {
+inline fun <reified T> T.toPrettyJson(): String {
+    val json = Json {
         ignoreUnknownKeys = true
+        prettyPrint = true
         isLenient = true
+        explicitNulls = false
     }
-): T {
-    return json.decodeFromJsonElement<T>(this)
+    return json.encodeToString(this)
 }
